@@ -1,0 +1,6 @@
+@Wayfare.Api_HostAddress = http://localhost:5032
+
+GET {{Wayfare.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

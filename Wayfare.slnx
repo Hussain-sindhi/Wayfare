@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/client/" />
+  <Folder Name="/database/" />
+  <Folder Name="/docs/" />
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="src/Wayfare.Api/Wayfare.Api.csproj" />
+  <Project Path="src/Wayfare.Business/Wayfare.Business.csproj" />
+  <Project Path="src/Wayfare.Data/Wayfare.Data.csproj" />
+  <Project Path="tests/Wayfare.Tests/Wayfare.Tests.csproj" Id="e5173d97-baea-4126-aa43-d0aacd1b933b" />
+</Solution>
