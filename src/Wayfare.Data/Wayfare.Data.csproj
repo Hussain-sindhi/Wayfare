@@ -17,8 +17,4 @@
     <PackageReference Include="Moq" Version="4.21.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Repositories\" />
-  </ItemGroup>
-
 </Project>

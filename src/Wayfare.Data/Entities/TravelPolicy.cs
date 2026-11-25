@@ -15,7 +15,7 @@ namespace Wayfare.Data.Entities
         public FlightClass AllowedFlightClass { get; set; }
         public int AdvancedBookingDays { get; set; }
         public decimal ManagerOnlyLimit { get; set; }  
-        public decimal ExecutiveOnlyLimit { get; set; }
+        public decimal ExecutiveApprovalAbove { get; set; }
 
         public Department? Department { get; set; }
 

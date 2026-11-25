@@ -9,6 +9,7 @@ namespace Wayfare.Data;
 
 public class AppDbContext : IdentityDbContext<IdentityUser>
 {
+    public const string TravelRequestSequence = "TravelRequestNumbers";
     private static readonly JsonSerializerOptions AuditJson = new()
     {
         Converters = { new JsonStringEnumConverter() }
@@ -33,6 +34,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
     public DbSet<TicketComment> TicketComments => Set<TicketComment>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -96,6 +98,9 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
         b.Entity<ExpenseClaim>().HasIndex(c => c.ClaimNumber).IsUnique();
         b.Entity<SupportTicket>().HasIndex(t => t.TicketNumber).IsUnique();
 
+        // 5b. Sequence behind TR-YYYY-NNNNNN request numbers
+        b.HasSequence<long>(TravelRequestSequence).StartsAt(1).IncrementsBy(1);
+
 
         // 6. Exchange rate precision
         b.Entity<ExpenseItem>().Property(i => i.ExchangeRate).HasPrecision(18, 6);
@@ -113,6 +118,13 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
         b.Entity<TicketComment>()
             .HasOne(c => c.SupportTicket).WithMany(t => t.Comments)
             .HasForeignKey(c => c.SupportTicketId).OnDelete(DeleteBehavior.Cascade);
+
+        // 7b. Refresh tokens: lookup by hash must be fast and unique
+        b.Entity<RefreshToken>(r =>
+        {
+            r.HasIndex(x => x.TokenHash).IsUnique();
+            r.HasIndex(x => x.IdentityUserId);
+        });
 
 
         // 8. Audit log lookups
