@@ -13,7 +13,7 @@ namespace Wayfare.Data.Entities
         public ApproverRole Role { get; set; }
         public int ApproverId { get; set; }
         public int? DelegatedToId { get; set; }
-        public ApprovalDecision? Decision { get; set; } = ApprovalDecision.Pending;
+        public ApprovalDecision Decision { get; set; } = ApprovalDecision.Pending;
         [MaxLength(1000)] public string? Comments { get; set; }
         public DateTime? DecidedAt { get; set; }
         public DateTime? DueAt { get; set; }

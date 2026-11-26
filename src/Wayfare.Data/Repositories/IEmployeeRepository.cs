@@ -7,6 +7,11 @@ namespace Wayfare.Data.Repositories
 {
     public interface IEmployeeRepository
     {
-        Task<Employee?> GetByIdentityUserIdAsync(string IdentityUserId, CancellationToken ct = default);
+        Task<Employee?> GetByIdentityUserIdAsync(string identityUserId, CancellationToken ct = default);
+        Task<Employee?> GetWithDepartmentAsync(int id, CancellationToken ct = default);
+
+
+        // Used to resolve the Tier 3 executive. Takes a role name string because Data cannot see Business constants.
+        Task<Employee?> GetFirstActiveInRoleAsync(string roleName, CancellationToken ct = default);
     }
 }

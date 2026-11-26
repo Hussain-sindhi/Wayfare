@@ -6,9 +6,11 @@ namespace Wayfare.Business.Constants
 {
     public static class Limits
     {
-        public static int DefaultPageSize = 10;
-        public static int MaxPageSize = 50;
-        public static int MaxSegmentsPerRequest = 20;
+        public const int DefaultPageSize = 10;
+        public const int MaxPageSize = 50;
+        public const int MaxSegmentsPerRequest = 20;
 
+        public const int ApprovalStepDueHours = 48;
+        public const string BaseCurrency = "INR";
     }
 }

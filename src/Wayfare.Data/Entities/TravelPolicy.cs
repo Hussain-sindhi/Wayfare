@@ -13,7 +13,7 @@ namespace Wayfare.Data.Entities
         public decimal MaxMealPerDay { get; set; }
         public decimal MaxLocalTransportPerDay { get; set; }
         public FlightClass AllowedFlightClass { get; set; }
-        public int AdvancedBookingDays { get; set; }
+        public int AdvanceBookingDays { get; set; }
         public decimal ManagerOnlyLimit { get; set; }  
         public decimal ExecutiveApprovalAbove { get; set; }
 

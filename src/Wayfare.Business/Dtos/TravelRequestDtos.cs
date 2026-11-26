@@ -80,6 +80,7 @@ namespace Wayfare.Business.Dtos
         public string RowVersion { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public List<ItinerarySegmentDto> Segments { get; set; } = new();
+        public List<ApprovalStepDto> Approvals { get; set; } = new();
     }
 
 

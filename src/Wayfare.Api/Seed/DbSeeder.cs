@@ -100,7 +100,7 @@ namespace Wayfare.Api.Seed
                     MaxMealPerDay = meal[i],
                     MaxLocalTransportPerDay = transport[i],
                     AllowedFlightClass = flight[i],
-                    AdvancedBookingDays = leadDays[i],
+                    AdvanceBookingDays = leadDays[i],
                     ManagerOnlyLimit = managerOnly[i],
                     ExecutiveApprovalAbove = execAbove[i]
                 });
@@ -116,7 +116,7 @@ namespace Wayfare.Api.Seed
                 MaxMealPerDay = 1300,
                 MaxLocalTransportPerDay = 1100,
                 AllowedFlightClass = FlightClass.Economy,
-                AdvancedBookingDays = 7,
+                AdvanceBookingDays = 7,
                 ManagerOnlyLimit = 35000,
                 ExecutiveApprovalAbove = 125000
             });

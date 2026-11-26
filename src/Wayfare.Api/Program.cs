@@ -106,6 +106,11 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddValidatorsFromAssemblyContaining<TravelRequestSaveValidator>();
 builder.Services.AddScoped<ITravelRequestRepository, TravelRequestRepository>();
 builder.Services.AddScoped<ITravelRequestService, TravelRequestService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IPolicyRepository, PolicyRepository>();
+builder.Services.AddScoped<IApprovalRepository, ApprovalRepository>();
+builder.Services.AddScoped<IPolicyService, PolicyService>();
+builder.Services.AddScoped<IApprovalService, ApprovalService>();
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
