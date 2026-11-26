@@ -118,7 +118,7 @@ namespace Wayfare.Tests
         private static ApprovalDecideDto Reject(string? comments = "Not justified") =>
             new() { Decision = ApprovalDecision.Rejected, Comments = comments };
 
-        // ====================================================== submit
+        // ========================= submit =============================
 
         [Fact]
         public async Task Submit_ByNonOwner_IsForbidden()
@@ -222,6 +222,169 @@ namespace Wayfare.Tests
             SetEmployee(managerId: ManagerId, headId: ManagerId);
 
             await _sut.SubmitAsync(EmployeeId, 1, default);
+
+            Assert.Single(r.ApprovalSteps);
+        }
+
+        // ========================= decide =============================
+
+        [Fact]
+        public async Task Decide_Tier2BeforeTier1_IsRejected()
+        {
+            InApproval();
+
+            await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.DecideAsync(HeadId, 2, Approve(), default));
+            _approvals.Verify(a => a.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Decide_ByWrongUser_IsForbidden()
+        {
+            InApproval();
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => _sut.DecideAsync(99, 1, Approve(), default));
+            _approvals.Verify(a => a.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task Decide_ByDelegate_IsAllowed()
+        {
+            var r = InApproval(tiers: 1);
+            r.ApprovalSteps.Single().DelegatedToId = 77;
+
+            var result = await _sut.DecideAsync(77, 1, Approve(), default);
+
+            Assert.Equal(ApprovalDecision.Approved, result.Decision);
+        }
+
+        [Fact]
+        public async Task Decide_AlreadyDecidedStep_IsRejected()
+        {
+            InApproval(tiers: 1);
+            await _sut.DecideAsync(ManagerId, 1, Approve(), default);
+
+            await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.DecideAsync(ManagerId, 1, Approve(), default));
+        }
+
+        [Fact]
+        public async Task Decide_Tier1Approval_ActivatesNextTierAndKeepsRequestInApproval()
+        {
+            var r = InApproval();
+
+            var result = await _sut.DecideAsync(ManagerId, 1, Approve(), default);
+
+            Assert.Equal(RequestStatus.InApproval, result.RequestStatus);
+            var tier2 = r.ApprovalSteps.Single(s => s.Sequence == 2);
+            Assert.Equal(Now.UtcDateTime.AddHours(Limits.ApprovalStepDueHours), tier2.DueAt);
+        }
+
+        [Fact]
+        public async Task Decide_FinalApproval_SetsRequestApproved()
+        {
+            var r = InApproval(tiers: 2);
+
+            await _sut.DecideAsync(ManagerId, 1, Approve(), default);
+            var result = await _sut.DecideAsync(HeadId, 2, Approve(), default);
+
+            Assert.Equal(RequestStatus.Approved, result.RequestStatus);
+            Assert.Equal(RequestStatus.Approved, r.Status);
+        }
+
+        [Fact]
+        public async Task Decide_Rejection_RejectsRequestAndSkipsRemainingSteps()
+        {
+            var r = InApproval();
+
+            var result = await _sut.DecideAsync(ManagerId, 1, Reject(), default);
+
+            Assert.Equal(RequestStatus.Rejected, result.RequestStatus);
+            Assert.Equal(ApprovalDecision.Rejected, r.ApprovalSteps.Single(s => s.Sequence == 1).Decision);
+            Assert.All(r.ApprovalSteps.Where(s => s.Sequence > 1), s => Assert.Equal(ApprovalDecision.Skipped, s.Decision));
+        }
+
+        [Fact]
+        public async Task Decide_RejectWithoutComments_FailsValidation()
+        {
+            InApproval();
+
+            await Assert.ThrowsAsync<ValidationException>(() => _sut.DecideAsync(ManagerId, 1, Reject(comments: null), default));
+        }
+
+        [Fact]
+        public async Task Decide_InvalidDecisionValue_FailsValidation()
+        {
+            InApproval();
+            var dto = new ApprovalDecideDto { Decision = ApprovalDecision.Pending };
+
+            await Assert.ThrowsAsync<ValidationException>(() => _sut.DecideAsync(ManagerId, 1, dto, default));
+        }
+
+        // ========================= cancel =============================
+
+        [Fact]
+        public async Task Cancel_InApproval_SkipsPendingSteps()
+        {
+            var r = InApproval();
+            _requests.Setup(x => x.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(r);
+
+            await _sut.CancelAsync(EmployeeId, 1, default);
+
+            Assert.Equal(RequestStatus.Cancelled, r.Status);
+            Assert.All(r.ApprovalSteps, s => Assert.Equal(ApprovalDecision.Skipped, s.Decision));
+        }
+
+        [Fact]
+        public async Task Cancel_ByNonOwner_IsForbidden()
+        {
+            var r = InApproval();
+            _requests.Setup(x => x.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(r);
+
+            await Assert.ThrowsAsync<ForbiddenException>(() => _sut.CancelAsync(99, 1, default));
+        }
+
+        // ========================= notifications =============================
+
+        [Fact]
+        public async Task Submit_NotifiesFirstApprover()
+        {
+            Draft(14500);
+            _employees.Setup(e => e.GetByIdAsync(ManagerId, It.IsAny<CancellationToken>()))
+                      .ReturnsAsync(new Employee { Id = ManagerId, Email = "manager@wayfare.local" });
+
+            await _sut.SubmitAsync(EmployeeId, 1, default);
+
+            _notifications.Verify(n => n.ApprovalRequestedAsync(
+                It.Is<Employee>(e => e.Id == ManagerId), It.IsAny<TravelRequest>(),
+                It.IsAny<ApprovalStep>(), It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task Decide_FinalApproval_NotifiesRequester()
+        {
+            InApproval(tiers: 1);
+            _employees.Setup(e => e.GetByIdAsync(EmployeeId, It.IsAny<CancellationToken>()))
+                      .ReturnsAsync(new Employee { Id = EmployeeId, Email = "employee@wayfare.local" });
+
+            await _sut.DecideAsync(ManagerId, 1, Approve(), default);
+
+            _notifications.Verify(n => n.RequestDecidedAsync(
+                It.Is<Employee>(e => e.Id == EmployeeId), It.IsAny<TravelRequest>(),
+                It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task Decide_NotificationFailure_DoesNotFailTheApproval()
+        {
+            InApproval(tiers: 1);
+            _employees.Setup(e => e.GetByIdAsync(EmployeeId, It.IsAny<CancellationToken>()))
+                      .ReturnsAsync(new Employee { Id = EmployeeId });
+            _notifications.Setup(n => n.RequestDecidedAsync(
+                    It.IsAny<Employee>(), It.IsAny<TravelRequest>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                          .ThrowsAsync(new InvalidOperationException("SMTP down"));
+
+            var result = await _sut.DecideAsync(ManagerId, 1, Approve(), default);
+
+            Assert.Equal(RequestStatus.Approved, result.RequestStatus);
         }
     }
 }
