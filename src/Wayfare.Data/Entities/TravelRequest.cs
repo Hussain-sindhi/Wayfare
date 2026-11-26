@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 using System.ComponentModel.DataAnnotations;    
+using System.Text;
 
 namespace Wayfare.Data.Entities
 {
@@ -19,12 +19,12 @@ namespace Wayfare.Data.Entities
         public decimal AdvanceRequested { get; set; }
         public RequestStatus Status { get; set; } = RequestStatus.Draft;
         public bool HasPolicyViolation { get; set; }
-        [MaxLength(2000)] public string? PolicyViolationDetails { get; set; } = string.Empty;
+        [MaxLength(2000)] public string? ViolationNotes { get; set; }
 
 
         public Employee? Employee { get; set; }
         public ICollection<ItinerarySegment> Segments { get; set; } = new List<ItinerarySegment>();
         public ICollection<ApprovalStep> ApprovalSteps { get; set; } = new List<ApprovalStep>();
-        public ICollection<ExpenseClaim> ExpenseClaims { get; set; } = new List<ExpenseClaim>();
+        public ICollection<ExpenseClaim> Claims { get; set; } = new List<ExpenseClaim>();
     }
 }

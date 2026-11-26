@@ -12,10 +12,19 @@ using Wayfare.Business.Interfaces;
 using Wayfare.Business.Services;
 using Wayfare.Data;
 using Wayfare.Data.Repositories;
+using System.Text.Json.Serialization;
+using FluentValidation;
+using Wayfare.Api.Middleware;
+using Wayfare.Business.Validators;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+
+// Enums travel as strings ("Flight", "Draft"), not numbers.
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 
 // ---- OpenAPI (+ a "Bearer" scheme so Scalar shows an Authorize box) ----
 builder.Services.AddOpenApi(options =>
@@ -40,11 +49,13 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
+
 // ---- Database + current user ----
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
 
 // ---- Identity (no cookies, no UI: we only want users, roles, hashing, lockout) ----
 builder.Services.AddIdentityCore<IdentityUser>(o =>
@@ -57,6 +68,7 @@ builder.Services.AddIdentityCore<IdentityUser>(o =>
 })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>();
+
 
 // ---- JWT ----
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
@@ -85,13 +97,18 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+
 // ---- Our services ----
 builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddValidatorsFromAssemblyContaining<TravelRequestSaveValidator>();
+builder.Services.AddScoped<ITravelRequestRepository, TravelRequestRepository>();
+builder.Services.AddScoped<ITravelRequestService, TravelRequestService>();
 
 var app = builder.Build();
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

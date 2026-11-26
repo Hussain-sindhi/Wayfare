@@ -28,8 +28,4 @@
     <ProjectReference Include="..\Wayfare.Business\Wayfare.Business.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Middleware\" />
-  </ItemGroup>
-
 </Project>

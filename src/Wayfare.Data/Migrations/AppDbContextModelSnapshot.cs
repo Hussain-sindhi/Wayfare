@@ -22,6 +22,8 @@ namespace Wayfare.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence("TravelRequestNumbers");
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -595,7 +597,7 @@ namespace Wayfare.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime?>("ArrivalAt")
+                    b.Property<DateTime>("ArrivalAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("BookingReference")
@@ -616,13 +618,9 @@ namespace Wayfare.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<decimal?>("EstimatedCost")
+                    b.Property<decimal>("EstimatedCost")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("FlightClass")
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("Mode")
                         .IsRequired()
@@ -639,6 +637,10 @@ namespace Wayfare.Data.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<string>("TravelClass")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<int>("TravelRequestId")
                         .HasColumnType("int");
@@ -907,10 +909,6 @@ namespace Wayfare.Data.Migrations
                     b.Property<bool>("HasPolicyViolation")
                         .HasColumnType("bit");
 
-                    b.Property<string>("PolicyViolationDetails")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
                     b.Property<string>("Purpose")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -942,6 +940,10 @@ namespace Wayfare.Data.Migrations
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("ViolationNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.HasKey("Id");
 
@@ -1073,7 +1075,7 @@ namespace Wayfare.Data.Migrations
                         .IsRequired();
 
                     b.HasOne("Wayfare.Data.Entities.TravelRequest", "TravelRequest")
-                        .WithMany("ExpenseClaims")
+                        .WithMany("Claims")
                         .HasForeignKey("TravelRequestId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
@@ -1196,7 +1198,7 @@ namespace Wayfare.Data.Migrations
                 {
                     b.Navigation("ApprovalSteps");
 
-                    b.Navigation("ExpenseClaims");
+                    b.Navigation("Claims");
 
                     b.Navigation("Segments");
                 });
