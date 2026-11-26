@@ -247,6 +247,7 @@ namespace Wayfare.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Decision")
+                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
@@ -809,7 +810,7 @@ namespace Wayfare.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AdvancedBookingDays")
+                    b.Property<int>("AdvanceBookingDays")
                         .HasColumnType("int");
 
                     b.Property<string>("AllowedFlightClass")

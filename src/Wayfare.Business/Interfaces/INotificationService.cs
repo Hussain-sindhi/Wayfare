@@ -1,0 +1,19 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using Wayfare.Data.Entities;
+
+namespace Wayfare.Business.Interfaces
+{
+    public interface INotificationService
+    {
+        // An approver has a step they can act on now.
+        Task ApprovalRequestedAsync(Employee approver, TravelRequest request, ApprovalStep step, CancellationToken ct = default);
+
+        // The request reached a final state (Approved or Rejected).
+        Task RequestDecidedAsync(Employee requester, TravelRequest request, string? comments, CancellationToken ct = default);
+
+        // A step was reassigned because it was overdue.
+        Task StepEscalatedAsync(Employee newApprover, Employee originalApprover, TravelRequest request, CancellationToken ct = default);
+    }
+}

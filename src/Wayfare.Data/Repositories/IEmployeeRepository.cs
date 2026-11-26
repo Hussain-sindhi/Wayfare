@@ -13,5 +13,9 @@ namespace Wayfare.Data.Repositories
 
         // Used to resolve the Tier 3 executive. Takes a role name string because Data cannot see Business constants.
         Task<Employee?> GetFirstActiveInRoleAsync(string roleName, CancellationToken ct = default);
+
+
+        // Read-only lookup used for notifications and escalation.
+        Task<Employee?> GetByIdAsync(int id, CancellationToken ct = default);
     }
 }

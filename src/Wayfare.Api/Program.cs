@@ -16,6 +16,7 @@ using System.Text.Json.Serialization;
 using FluentValidation;
 using Wayfare.Api.Middleware;
 using Wayfare.Business.Validators;
+using Wayfare.Api.BackgroundJobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -111,6 +112,9 @@ builder.Services.AddScoped<IPolicyRepository, PolicyRepository>();
 builder.Services.AddScoped<IApprovalRepository, ApprovalRepository>();
 builder.Services.AddScoped<IPolicyService, PolicyService>();
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
+builder.Services.AddScoped<INotificationService, LoggingNotificationService>();
+builder.Services.AddScoped<IEscalationService, EscalationService>();
+builder.Services.AddHostedService<ApprovalEscalationJob>();
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();

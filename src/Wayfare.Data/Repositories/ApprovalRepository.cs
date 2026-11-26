@@ -28,6 +28,16 @@ namespace Wayfare.Data.Repositories
                 .OrderBy(s => s.DueAt).ThenBy(s => s.Id)
                 .ToListAsync(ct);
 
+        public Task<List<ApprovalStep>> GetOverdueStepsAsync(DateTime asOfUtc, CancellationToken ct = default) =>
+    db.ApprovalSteps
+        .Include(s => s.TravelRequest!).ThenInclude(r => r.ApprovalSteps)
+        .Include(s => s.TravelRequest!).ThenInclude(r => r.Employee)
+        .Where(s => s.Decision == ApprovalDecision.Pending
+                    && s.DueAt != null && s.DueAt < asOfUtc
+                    && s.TravelRequest!.Status == RequestStatus.InApproval)
+        .AsSplitQuery()
+        .ToListAsync(ct);
+
         public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
     }
 }

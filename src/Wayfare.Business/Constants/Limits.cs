@@ -12,5 +12,9 @@ namespace Wayfare.Business.Constants
 
         public const int ApprovalStepDueHours = 48;
         public const string BaseCurrency = "INR";
+
+        public const int EscalationJobIntervalMinutes = 5;
+        public const int EscalationJobStartDelaySeconds = 30;
+        public const string EscalationMarker = "Auto-escalated";
     }
 }

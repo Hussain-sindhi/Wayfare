@@ -14,6 +14,9 @@ namespace Wayfare.Data.Repositories
         public Task<Employee?> GetWithDepartmentAsync(int id, CancellationToken ct = default) =>
             db.Employees.AsNoTracking().Include(e => e.Department).FirstOrDefaultAsync(e => e.Id == id, ct);
 
+        public Task<Employee?> GetByIdAsync(int id, CancellationToken ct = default) =>
+    db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct);
+
         public Task<Employee?> GetFirstActiveInRoleAsync(string roleName, CancellationToken ct = default) =>
             (from e in db.Employees.AsNoTracking()
              join ur in db.UserRoles on e.IdentityUserId equals ur.UserId

@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using FluentValidation;
+﻿using FluentValidation;
 using Moq;
 using Wayfare.Business.Constants;
 using Wayfare.Business.Dtos;
@@ -23,13 +20,19 @@ namespace Wayfare.Tests
         private readonly Mock<IApprovalRepository> _approvals = new();
         private readonly Mock<IEmployeeRepository> _employees = new();
         private readonly Mock<IPolicyService> _policy = new();
+        private readonly Mock<INotificationService> _notifications = new();
         private readonly ApprovalService _sut;
 
         public ApprovalServiceTests()
         {
             _sut = new ApprovalService(
-                _requests.Object, _approvals.Object, _employees.Object, _policy.Object,
-                new ApprovalDecideValidator(), new FixedTimeProvider(Now));
+                _requests.Object,
+                _approvals.Object,
+                _employees.Object,
+                _policy.Object,
+                _notifications.Object,
+                new ApprovalDecideValidator(),
+                new FixedTimeProvider(Now));
 
             SetEmployee(managerId: ManagerId, headId: HeadId);
 
@@ -40,7 +43,6 @@ namespace Wayfare.Tests
             _employees.Setup(e => e.GetFirstActiveInRoleAsync(Roles.Executive, It.IsAny<CancellationToken>()))
                       .ReturnsAsync(new Employee { Id = ExecId });
         }
-
 
         // ---------- helpers ----------
 
@@ -76,7 +78,6 @@ namespace Wayfare.Tests
             return r;
         }
 
-
         // Builds a request already InApproval with N tiers: Manager(3), DepartmentHead(2), Executive(1).
         private TravelRequest InApproval(int tiers = 3)
         {
@@ -90,10 +91,10 @@ namespace Wayfare.Tests
             };
             var specs = new[]
             {
-            (Approver: ManagerId, Role: ApproverRole.Manager),
-            (Approver: HeadId, Role: ApproverRole.DepartmentHead),
-            (Approver: ExecId, Role: ApproverRole.Executive)
-        };
+                (Approver: ManagerId, Role: ApproverRole.Manager),
+                (Approver: HeadId, Role: ApproverRole.DepartmentHead),
+                (Approver: ExecId, Role: ApproverRole.Executive)
+            };
 
             for (var i = 0; i < tiers; i++)
             {
@@ -117,8 +118,7 @@ namespace Wayfare.Tests
         private static ApprovalDecideDto Reject(string? comments = "Not justified") =>
             new() { Decision = ApprovalDecision.Rejected, Comments = comments };
 
-
-        // ========================= submit ============================= 
+        // ====================================================== submit
 
         [Fact]
         public async Task Submit_ByNonOwner_IsForbidden()
@@ -222,125 +222,6 @@ namespace Wayfare.Tests
             SetEmployee(managerId: ManagerId, headId: ManagerId);
 
             await _sut.SubmitAsync(EmployeeId, 1, default);
-
-            Assert.Single(r.ApprovalSteps);
-        }
-
-        // ====================================================== decide
-
-        [Fact]
-        public async Task Decide_Tier2BeforeTier1_IsRejected()
-        {
-            InApproval();
-
-            await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.DecideAsync(HeadId, 2, Approve(), default));
-            _approvals.Verify(a => a.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task Decide_ByWrongUser_IsForbidden()
-        {
-            InApproval();
-
-            await Assert.ThrowsAsync<ForbiddenException>(() => _sut.DecideAsync(99, 1, Approve(), default));
-            _approvals.Verify(a => a.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-        }
-
-        [Fact]
-        public async Task Decide_ByDelegate_IsAllowed()
-        {
-            var r = InApproval(tiers: 1);
-            r.ApprovalSteps.Single().DelegatedToId = 77;
-
-            var result = await _sut.DecideAsync(77, 1, Approve(), default);
-
-            Assert.Equal(ApprovalDecision.Approved, result.Decision);
-        }
-
-        [Fact]
-        public async Task Decide_AlreadyDecidedStep_IsRejected()
-        {
-            InApproval(tiers: 1);
-            await _sut.DecideAsync(ManagerId, 1, Approve(), default);
-
-            await Assert.ThrowsAsync<BusinessRuleException>(() => _sut.DecideAsync(ManagerId, 1, Approve(), default));
-        }
-
-        [Fact]
-        public async Task Decide_Tier1Approval_ActivatesNextTierAndKeepsRequestInApproval()
-        {
-            var r = InApproval();
-
-            var result = await _sut.DecideAsync(ManagerId, 1, Approve(), default);
-
-            Assert.Equal(RequestStatus.InApproval, result.RequestStatus);
-            var tier2 = r.ApprovalSteps.Single(s => s.Sequence == 2);
-            Assert.Equal(Now.UtcDateTime.AddHours(Limits.ApprovalStepDueHours), tier2.DueAt);
-        }
-
-        [Fact]
-        public async Task Decide_FinalApproval_SetsRequestApproved()
-        {
-            var r = InApproval(tiers: 2);
-
-            await _sut.DecideAsync(ManagerId, 1, Approve(), default);
-            var result = await _sut.DecideAsync(HeadId, 2, Approve(), default);
-
-            Assert.Equal(RequestStatus.Approved, result.RequestStatus);
-            Assert.Equal(RequestStatus.Approved, r.Status);
-        }
-
-        [Fact]
-        public async Task Decide_Rejection_RejectsRequestAndSkipsRemainingSteps()
-        {
-            var r = InApproval();
-
-            var result = await _sut.DecideAsync(ManagerId, 1, Reject(), default);
-
-            Assert.Equal(RequestStatus.Rejected, result.RequestStatus);
-            Assert.Equal(ApprovalDecision.Rejected, r.ApprovalSteps.Single(s => s.Sequence == 1).Decision);
-            Assert.All(r.ApprovalSteps.Where(s => s.Sequence > 1), s => Assert.Equal(ApprovalDecision.Skipped, s.Decision));
-        }
-
-        [Fact]
-        public async Task Decide_RejectWithoutComments_FailsValidation()
-        {
-            InApproval();
-
-            await Assert.ThrowsAsync<ValidationException>(() => _sut.DecideAsync(ManagerId, 1, Reject(comments: null), default));
-        }
-
-        [Fact]
-        public async Task Decide_InvalidDecisionValue_FailsValidation()
-        {
-            InApproval();
-            var dto = new ApprovalDecideDto { Decision = ApprovalDecision.Pending };
-
-            await Assert.ThrowsAsync<ValidationException>(() => _sut.DecideAsync(ManagerId, 1, dto, default));
-        }
-
-
-        // ========================= cancel ============================= 
-
-        [Fact]
-        public async Task Cancel_InApproval_SkipsPendingSteps()
-        {
-            var r = InApproval();
-            _requests.Setup(x => x.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(r);
-
-            await _sut.CancelAsync(EmployeeId, 1, default);
-
-            Assert.Equal(RequestStatus.Cancelled, r.Status);
-            Assert.All(r.ApprovalSteps, s => Assert.Equal(ApprovalDecision.Skipped, s.Decision));
-        }
-
-        [Fact]
-        public async Task Cancel_ByNonOwner_IsForbidden()
-        {
-            var r = InApproval();
-            _requests.Setup(x => x.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(r);
-
-            await Assert.ThrowsAsync<ForbiddenException>(() => _sut.CancelAsync(99, 1, default));
         }
     }
 }

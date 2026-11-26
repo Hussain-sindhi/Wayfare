@@ -11,13 +11,16 @@ using Wayfare.Data.Repositories;
 
 namespace Wayfare.Business.Services
 {
-    public class ApprovalService(ITravelRequestRepository requests,
-                                 IApprovalRepository approvals,
-                                 IEmployeeRepository employees,
-                                 IPolicyService policyService,
-                                 IValidator<ApprovalDecideDto> decideValidator,
-                                 TimeProvider time) : IApprovalService
+    public class ApprovalService(
+                                ITravelRequestRepository requests,
+                                IApprovalRepository approvals,
+                                IEmployeeRepository employees,
+                                IPolicyService policyService,
+                                INotificationService notifications,
+                                IValidator<ApprovalDecideDto> decideValidator,
+                                TimeProvider time) : IApprovalService
     {
+
         // --------------------------- submit --------------------------------- 
 
         public async Task<TravelRequestDto> SubmitAsync(int employeeId, int requestId, CancellationToken ct = default)
@@ -70,6 +73,9 @@ namespace Wayfare.Business.Services
 
             // Reload so approver names are filled in the response.
             var saved = await requests.GetByIdAsync(requestId, ct) ?? request;
+
+            var first = saved.ApprovalSteps.OrderBy(s => s.Sequence).First();
+            await NotifyApproverAsync(first, saved, ct);
             return saved.ToDto();
         }
 
@@ -174,9 +180,19 @@ namespace Wayfare.Business.Services
                     next.DueAt = now.AddHours(Limits.ApprovalStepDueHours);
             }
 
-            // A concurrent decision changes the same rows, so this throws DbUpdateConcurrencyException,
-            // which the middleware maps to 409.
             await approvals.SaveChangesAsync(ct);
+
+            // Notifications only after a successful save.
+            if (request.Status is RequestStatus.Approved or RequestStatus.Rejected)
+            {
+                await NotifyRequesterAsync(request, step.Comments, ct);
+            }
+            else if (dto.Decision == ApprovalDecision.Approved)
+            {
+                var nextStep = steps.Where(s => s.Decision == ApprovalDecision.Pending)
+                                    .OrderBy(s => s.Sequence).FirstOrDefault();
+                if (nextStep is not null) await NotifyApproverAsync(nextStep, request, ct);
+            }
 
             return new ApprovalDecisionResultDto
             {
@@ -205,6 +221,28 @@ namespace Wayfare.Business.Services
                 EmployeeName = s.TravelRequest!.Employee?.FullName ?? string.Empty,
                 Request = s.TravelRequest!.ToDto()
             }).ToList();
+        }
+
+
+        // Notification problems must never fail an approval, so errors are swallowed here.
+        private async Task NotifyApproverAsync(ApprovalStep step, TravelRequest request, CancellationToken ct)
+        {
+            try
+            {
+                var approver = await employees.GetByIdAsync(step.ApproverId, ct);
+                if (approver is not null) await notifications.ApprovalRequestedAsync(approver, request, step, ct);
+            }
+            catch { /* logged inside the notification service when real email is added */ }
+        }
+
+        private async Task NotifyRequesterAsync(TravelRequest request, string? comments, CancellationToken ct)
+        {
+            try
+            {
+                var requester = await employees.GetByIdAsync(request.EmployeeId, ct);
+                if (requester is not null) await notifications.RequestDecidedAsync(requester, request, comments, ct);
+            }
+            catch { }
         }
 
         private static string? Truncate(string? value, int max) =>

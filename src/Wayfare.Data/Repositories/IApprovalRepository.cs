@@ -14,6 +14,9 @@ namespace Wayfare.Data.Repositories
         // Pending, request InApproval, and every earlier tier already Approved.
         Task<List<ApprovalStep>> GetPendingForAsync(int employeeId, CancellationToken ct = default);
 
+        // Tracked. Pending steps past DueAt on requests that are InApproval.
+        Task<List<ApprovalStep>> GetOverdueStepsAsync(DateTime asOfUtc, CancellationToken ct = default);
+
         Task SaveChangesAsync(CancellationToken ct = default);
     }
 }
