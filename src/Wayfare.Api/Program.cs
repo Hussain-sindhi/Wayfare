@@ -115,6 +115,12 @@ builder.Services.AddScoped<IApprovalService, ApprovalService>();
 builder.Services.AddScoped<INotificationService, LoggingNotificationService>();
 builder.Services.AddScoped<IEscalationService, EscalationService>();
 builder.Services.AddHostedService<ApprovalEscalationJob>();
+builder.Services.AddScoped<IExchangeRateRepository, ExchangeRateRepository>();
+builder.Services.AddScoped<IExpenseClaimRepository, ExpenseClaimRepository>();
+builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+builder.Services.AddScoped<IExchangeRateService, ExchangeRateService>();
+builder.Services.AddScoped<IExpenseClaimService, ExpenseClaimService>();
+builder.Services.AddScoped<IClaimWorkflowService, ClaimWorkflowService>();
 
 var app = builder.Build();
 app.UseMiddleware<ExceptionHandlingMiddleware>();

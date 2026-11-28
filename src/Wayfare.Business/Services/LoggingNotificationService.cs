@@ -33,5 +33,11 @@ namespace Wayfare.Business.Services
                 newApprover.Email, request.RequestNumber, originalApprover.FullName);
             return Task.CompletedTask;
         }
+
+        public Task ClaimEventAsync(Employee recipient, ExpenseClaim claim, string message, CancellationToken ct = default)
+        {
+            logger.LogInformation("EMAIL to {To}: claim {Number}: {Message}", recipient.Email, claim.ClaimNumber, message);
+            return Task.CompletedTask;
+        }
     }
 }

@@ -19,5 +19,9 @@ namespace Wayfare.Business.Interfaces
 
         // Pure rule check, no database. Needs request.Segments loaded.
         PolicyEvaluation EvaluateTravelRequest(TravelRequest request, TravelPolicy policy);
+
+        // Sets IsPolicyViolation on every item (clearing stale flags first) and returns how many are flagged.
+        // Uses AmountInBase, so foreign-currency items are compared in INR.
+        int FlagExpenseItems(IEnumerable<ExpenseItem> items, TravelPolicy policy);
     }
 }

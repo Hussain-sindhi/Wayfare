@@ -15,5 +15,8 @@ namespace Wayfare.Business.Interfaces
 
         // A step was reassigned because it was overdue.
         Task StepEscalatedAsync(Employee newApprover, Employee originalApprover, TravelRequest request, CancellationToken ct = default);
+
+        // Generic expense-claim message (approval needed, rejected, approved, paid ...).
+        Task ClaimEventAsync(Employee recipient, ExpenseClaim claim, string message, CancellationToken ct = default);
     }
 }

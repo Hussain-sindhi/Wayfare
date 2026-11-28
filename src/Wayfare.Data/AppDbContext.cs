@@ -10,6 +10,7 @@ namespace Wayfare.Data;
 public class AppDbContext : IdentityDbContext<IdentityUser>
 {
     public const string TravelRequestSequence = "TravelRequestNumbers";
+    public const string ExpenseClaimSequence = "ExpenseClaimNumbers";
     private static readonly JsonSerializerOptions AuditJson = new()
     {
         Converters = { new JsonStringEnumConverter() }
@@ -35,6 +36,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     public DbSet<TicketComment> TicketComments => Set<TicketComment>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -100,6 +102,16 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
 
         // 5b. Sequence behind TR-YYYY-NNNNNN request numbers
         b.HasSequence<long>(TravelRequestSequence).StartsAt(1).IncrementsBy(1);
+
+        // 5c. Sequence behind EC-YYYY-NNNNNN claim numbers
+        b.HasSequence<long>(ExpenseClaimSequence).StartsAt(1).IncrementsBy(1);
+
+        // 5d. One rate row per currency
+        b.Entity<ExchangeRate>(e =>
+        {
+            e.HasIndex(x => x.Currency).IsUnique();
+            e.Property(x => x.RateToBase).HasPrecision(18, 6);
+        });
 
 
         // 6. Exchange rate precision

@@ -7,5 +7,6 @@ namespace Wayfare.Business.Constants
     public static class NumberPrefixes
     {
         public const string TravelRequest = "TR";
+        public const string ExpenseClaim = "EC";
     }
 }

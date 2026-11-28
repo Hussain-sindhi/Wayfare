@@ -48,5 +48,30 @@ namespace Wayfare.Business.Services
 
             return new PolicyEvaluation(violations);
         }
+
+        public int FlagExpenseItems(IEnumerable<ExpenseItem> items, TravelPolicy policy)
+        {
+            var all = items.ToList();
+            foreach (var item in all) item.IsPolicyViolation = false;
+
+            // Lodging: each item is treated as one night.
+            foreach (var item in all.Where(i => i.Category == ExpenseCategory.Lodging && i.AmountInBase > policy.MaxHotelPerNight))
+                item.IsPolicyViolation = true;
+
+            FlagDailyTotals(all, ExpenseCategory.Meals, policy.MaxMealPerDay);
+            FlagDailyTotals(all, ExpenseCategory.LocalTransport, policy.MaxLocalTransportPerDay);
+
+            return all.Count(i => i.IsPolicyViolation);
+        }
+
+        // If the day's total for a category is over the limit, every item in that group is flagged.
+        private static void FlagDailyTotals(List<ExpenseItem> items, ExpenseCategory category, decimal limit)
+        {
+            foreach (var day in items.Where(i => i.Category == category).GroupBy(i => i.ExpenseDate.Date))
+            {
+                if (day.Sum(i => i.AmountInBase) <= limit) continue;
+                foreach (var item in day) item.IsPolicyViolation = true;
+            }
+        }
     }
 }

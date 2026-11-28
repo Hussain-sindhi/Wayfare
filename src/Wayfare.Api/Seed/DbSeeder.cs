@@ -19,6 +19,16 @@ namespace Wayfare.Api.Seed
                 if (!await roleManager.RoleExistsAsync(role))
                     await roleManager.CreateAsync(new IdentityRole(role));
 
+            if (!await db.ExchangeRates.AnyAsync())
+            {
+                // Demo rates only. Finance maintains the real ones through PUT /api/exchange-rates/{currency}.
+                db.ExchangeRates.AddRange(
+                    new ExchangeRate { Currency = "USD", RateToBase = 83.50m },
+                    new ExchangeRate { Currency = "EUR", RateToBase = 90.00m },
+                    new ExchangeRate { Currency = "GBP", RateToBase = 105.00m });
+                await db.SaveChangesAsync();
+            }
+
             if (await db.Departments.AnyAsync()) return;  // already seeded
 
             var password = config["Seed:DemoPassword"]

@@ -16,5 +16,10 @@ namespace Wayfare.Business.Constants
         public const int EscalationJobIntervalMinutes = 5;
         public const int EscalationJobStartDelaySeconds = 30;
         public const string EscalationMarker = "Auto-escalated";
+
+        public const int MaxItemsPerClaim = 50;
+        public const int ExpenseDateLookbackDays = 30;
+        public const decimal ReceiptRequiredAboveBase = 500m;
+        public const int MaxReceiptBytes = 5 * 1024 * 1024;
     }
 }

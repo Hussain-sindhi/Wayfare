@@ -1,8 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text;
+using Wayfare.Data.Entities;
 
 namespace Wayfare.Data.Entities
 {
@@ -13,11 +14,11 @@ namespace Wayfare.Data.Entities
         public int EmployeeId { get; set; }
         public ClaimStatus Status { get; set; } = ClaimStatus.Draft;
         public decimal TotalAmount { get; set; }
-        public decimal AdvancedAdjusted { get; set; }  // amount to be adjusted against the advanced travel allowance
+        public decimal AdvanceAdjusted { get; set; }   // // amount to be adjusted against the advanced travel allowance
         [MaxLength(100)] public string? PaymentReference { get; set; }
         public DateTime? PaidAt { get; set; }
 
-        [NotMapped] public decimal NetPayable => TotalAmount - AdvancedAdjusted;
+        [NotMapped] public decimal NetPayable => TotalAmount - AdvanceAdjusted;
 
         public TravelRequest? TravelRequest { get; set; }
         public Employee? Employee { get; set; }
