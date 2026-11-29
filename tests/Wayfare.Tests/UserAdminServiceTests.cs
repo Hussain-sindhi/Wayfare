@@ -32,6 +32,10 @@ namespace Wayfare.Tests
                 new UserCreateValidator(), new UserUpdateValidator(), new UserResetPasswordValidator(),
                 new FixedTimeProvider(Now));
 
+            // Any department/grade without an explicit setup has no policy, like the real repository's empty list.
+            _policies.Setup(p => p.GetCandidatesAsync(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                     .ReturnsAsync(new List<TravelPolicy>());
+
             // Defaults: department 1 exists, grade G2 has a policy there, manager 3 is active, creating a login gives "uid-1".
             _departments.Setup(d => d.ExistsAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(true);
             _policies.Setup(p => p.GetCandidatesAsync(1, "G2", It.IsAny<CancellationToken>()))
