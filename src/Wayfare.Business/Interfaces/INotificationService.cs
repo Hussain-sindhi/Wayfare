@@ -18,5 +18,8 @@ namespace Wayfare.Business.Interfaces
 
         // Generic expense-claim message (approval needed, rejected, approved, paid ...).
         Task ClaimEventAsync(Employee recipient, ExpenseClaim claim, string message, CancellationToken ct = default);
+
+        // Generic travel-request message (itinerary recorded, and so on).
+        Task RequestEventAsync(Employee recipient, TravelRequest request, string message, CancellationToken ct = default);
     }
 }

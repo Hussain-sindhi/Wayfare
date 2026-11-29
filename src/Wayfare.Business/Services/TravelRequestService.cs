@@ -125,6 +125,44 @@ namespace Wayfare.Business.Services
             };
         }
 
+        public async Task<TravelRequestDto> GetForViewerAsync(int viewerId, bool canViewAll, int id, CancellationToken ct = default)
+        {
+            var request = await repo.GetByIdAsync(id, ct)
+                ?? throw new NotFoundException($"Travel request {id} was not found.");
+
+            if (!CanView(request, viewerId, canViewAll))
+                throw new ForbiddenException("You do not have access to this travel request.");
+
+            return request.ToDto();
+        }
+
+        public async Task<PagedResult<TravelRequestDto>> GetTeamAsync(int viewerId, TravelRequestQuery query, CancellationToken ct = default)
+        {
+            var page = Math.Max(1, query.Page);
+            var pageSize = Math.Clamp(query.PageSize, 1, Limits.MaxPageSize);
+
+            var (items, total) = await repo.GetTeamAsync(viewerId, query.Status, page, pageSize, ct);
+
+            return new PagedResult<TravelRequestDto>
+            {
+                Items = items.Select(r => r.ToDto()).ToList(),
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = total
+            };
+        }
+
+        private static bool CanView(TravelRequest request, int viewerId, bool canViewAll)
+        {
+            if (request.EmployeeId == viewerId) return true;
+            if (request.Status == RequestStatus.Draft) return false;   // drafts are private
+            if (canViewAll) return true;
+            if (request.ApprovalSteps.Any(s => s.ApproverId == viewerId || s.DelegatedToId == viewerId)) return true;
+
+            return request.Employee?.ManagerId == viewerId
+                || request.Employee?.Department?.HeadEmployeeId == viewerId;
+        }
+
 
         // ---------- helpers ----------
 

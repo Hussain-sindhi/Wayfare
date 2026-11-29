@@ -47,6 +47,15 @@ namespace Wayfare.Business.Services
             return await IssueAsync(user, ct);
         }
 
+        public async Task LogoutAsync(RefreshRequest request, CancellationToken ct = default)
+        {
+            var stored = await refreshTokens.GetByHashAsync(jwt.HashToken(request.RefreshToken), ct);
+            if (stored is null || !stored.IsActive) return;   // nothing to revoke; logout never reveals anything
+
+            stored.RevokedAt = DateTime.UtcNow;
+            await refreshTokens.SaveChangesAsync(ct);
+        }
+
         public async Task ChangePasswordAsync(string identityUserId, ChangePasswordRequest request, CancellationToken ct = default)
         {
             var user = await userManager.FindByIdAsync(identityUserId)

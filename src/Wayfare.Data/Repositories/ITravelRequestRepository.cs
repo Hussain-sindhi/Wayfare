@@ -23,5 +23,13 @@ namespace Wayfare.Data.Repositories
         void SetOriginalRowVersion(TravelRequest request, byte[] rowVersion);
 
         Task SaveChangesAsync(CancellationToken ct = default);
+
+        // Non-draft requests of the viewer's direct reports, plus (for a department head) their department. Newest first.
+        Task<(List<TravelRequest> Items, int TotalCount)> GetTeamAsync(
+            int viewerId, RequestStatus? status, int page, int pageSize, CancellationToken ct = default);
+
+        // Oldest first. Used for the travel desk queue.
+        Task<(List<TravelRequest> Items, int TotalCount)> GetByStatusAsync(
+            RequestStatus status, int page, int pageSize, CancellationToken ct = default);
     }
 }

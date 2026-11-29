@@ -133,8 +133,20 @@ builder.Services.AddScoped<IIdentityGateway, IdentityGateway>();
 builder.Services.AddScoped<IPolicyAdminService, PolicyAdminService>();
 builder.Services.AddScoped<IDepartmentAdminService, DepartmentAdminService>();
 builder.Services.AddScoped<IUserAdminService, UserAdminService>();
+builder.Services.AddScoped<ITravelDeskService, TravelDeskService>();
+
+
+// ---- CORS: lets the Angular dev server (http://localhost:4200) call the API ----
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+                     ?? new[] { "http://localhost:4200" };
+builder.Services.AddCors(options => options.AddPolicy("Angular", policy => policy
+    .WithOrigins(allowedOrigins)
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .WithExposedHeaders("Content-Disposition")));
 
 var app = builder.Build();
+app.UseCors("Angular");   // first, so preflight requests and error responses also carry CORS headers
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())

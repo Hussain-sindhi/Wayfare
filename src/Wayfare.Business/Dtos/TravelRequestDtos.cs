@@ -66,6 +66,7 @@ namespace Wayfare.Business.Dtos
         public int Id { get; set; }
         public string RequestNumber { get; set; } = string.Empty;
         public int EmployeeId { get; set; }
+        public string? EmployeeName { get; set; }
         public string Purpose { get; set; } = string.Empty;
         public string FromCity { get; set; } = string.Empty;
         public string ToCity { get; set; } = string.Empty;

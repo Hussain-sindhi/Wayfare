@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wayfare.Api.Extensions;
+using Wayfare.Business.Constants;
 using Wayfare.Business.Dtos;
 using Wayfare.Business.Interfaces;
 
@@ -11,6 +12,10 @@ namespace Wayfare.Api.Controllers;
 [Authorize]
 public class TravelRequestsController(ITravelRequestService service, IApprovalService approvals) : ControllerBase
 {
+    // These roles may open any non-draft request. Managers, department heads and approvers are checked in the service.
+    private bool CanViewAll =>
+        User.IsInRole(Roles.TravelDesk) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Finance);
+
     [HttpPost]
     public async Task<ActionResult<TravelRequestDto>> Create(TravelRequestSaveDto dto, CancellationToken ct)
     {
@@ -22,9 +27,14 @@ public class TravelRequestsController(ITravelRequestService service, IApprovalSe
     public async Task<ActionResult<PagedResult<TravelRequestDto>>> Mine([FromQuery] TravelRequestQuery query, CancellationToken ct) =>
         Ok(await service.GetMineAsync(User.GetEmployeeId(), query, ct));
 
+    // Requests of the caller's direct reports (and, for a department head, their department).
+    [HttpGet("team")]
+    public async Task<ActionResult<PagedResult<TravelRequestDto>>> Team([FromQuery] TravelRequestQuery query, CancellationToken ct) =>
+        Ok(await service.GetTeamAsync(User.GetEmployeeId(), query, ct));
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<TravelRequestDto>> Get(int id, CancellationToken ct) =>
-        Ok(await service.GetAsync(User.GetEmployeeId(), id, ct));
+        Ok(await service.GetForViewerAsync(User.GetEmployeeId(), CanViewAll, id, ct));
 
     [HttpPut("{id:int}")]
     public async Task<ActionResult<TravelRequestDto>> Update(int id, TravelRequestUpdateDto dto, CancellationToken ct) =>

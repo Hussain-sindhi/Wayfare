@@ -14,6 +14,10 @@ namespace Wayfare.Business.Interfaces
         Task<TravelRequestDto> RemoveSegmentAsync(int EmployeeId, int id, int segmentId, CancellationToken ct = default);
         Task<PagedResult<TravelRequestDto>> GetMineAsync(int EmployeeId, TravelRequestQuery query, CancellationToken ct = default);
 
+        // Owner, assigned approvers/delegates, the requester's manager or department head, and canViewAll roles.
+        // Drafts are visible to the owner only.
+        Task<TravelRequestDto> GetForViewerAsync(int viewerId, bool canViewAll, int id, CancellationToken ct = default);
 
+        Task<PagedResult<TravelRequestDto>> GetTeamAsync(int viewerId, TravelRequestQuery query, CancellationToken ct = default);
     }
 }

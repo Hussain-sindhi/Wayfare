@@ -39,5 +39,11 @@ namespace Wayfare.Business.Services
             logger.LogInformation("EMAIL to {To}: claim {Number}: {Message}", recipient.Email, claim.ClaimNumber, message);
             return Task.CompletedTask;
         }
+
+        public Task RequestEventAsync(Employee recipient, TravelRequest request, string message, CancellationToken ct = default)
+        {
+            logger.LogInformation("EMAIL to {To}: request {Number}: {Message}", recipient.Email, request.RequestNumber, message);
+            return Task.CompletedTask;
+        }
     }
 }

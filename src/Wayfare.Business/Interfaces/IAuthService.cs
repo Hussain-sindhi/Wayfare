@@ -13,5 +13,8 @@ namespace Wayfare.Business.Interfaces
 
         // Throws BusinessRuleException when the current password is wrong or the new one is too weak.
         Task ChangePasswordAsync(string identityUserId, ChangePasswordRequest request, CancellationToken ct = default);
+
+        // Revokes the given refresh token. Always succeeds, even for an unknown or expired token.
+        Task LogoutAsync(RefreshRequest request, CancellationToken ct = default);
     }
 }

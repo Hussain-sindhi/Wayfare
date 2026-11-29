@@ -30,7 +30,12 @@ namespace Wayfare.Data.Repositories
         await db.TravelRequests.AddAsync(request, ct);
 
         public Task<TravelRequest?> GetByIdAsync(int id, CancellationToken ct = default) =>
-            db.TravelRequests.Include(r => r.Segments).FirstOrDefaultAsync(r => r.Id == id, ct);
+     db.TravelRequests
+         .Include(r => r.Segments)
+         .Include(r => r.ApprovalSteps).ThenInclude(a => a.Approver)
+         .Include(r => r.Employee).ThenInclude(e => e!.Department)
+         .AsSplitQuery()
+         .FirstOrDefaultAsync(r => r.Id == id, ct);
 
         public async Task<(List<TravelRequest> Items, int TotalCount)> GetMineAsync(
             int employeeId, RequestStatus? status, int page, int pageSize, CancellationToken ct = default)
@@ -43,6 +48,47 @@ namespace Wayfare.Data.Repositories
             var items = await query
                 .Include(r => r.Segments)
                 .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, total);
+        }
+
+        public async Task<(List<TravelRequest> Items, int TotalCount)> GetTeamAsync(
+    int viewerId, RequestStatus? status, int page, int pageSize, CancellationToken ct = default)
+        {
+            var query = db.TravelRequests.AsNoTracking()
+                .Where(r => r.Status != RequestStatus.Draft
+                            && r.EmployeeId != viewerId
+                            && (r.Employee!.ManagerId == viewerId || r.Employee.Department!.HeadEmployeeId == viewerId));
+            if (status.HasValue)
+                query = query.Where(r => r.Status == status.Value);
+
+            var total = await query.CountAsync(ct);
+            var items = await query
+                .Include(r => r.Employee)
+                .Include(r => r.Segments)
+                .Include(r => r.ApprovalSteps).ThenInclude(a => a.Approver)
+                .AsSplitQuery()
+                .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize)
+                .ToListAsync(ct);
+
+            return (items, total);
+        }
+
+        public async Task<(List<TravelRequest> Items, int TotalCount)> GetByStatusAsync(
+            RequestStatus status, int page, int pageSize, CancellationToken ct = default)
+        {
+            var query = db.TravelRequests.AsNoTracking().Where(r => r.Status == status);
+
+            var total = await query.CountAsync(ct);
+            var items = await query
+                .Include(r => r.Employee)
+                .Include(r => r.Segments)
+                .Include(r => r.ApprovalSteps).ThenInclude(a => a.Approver)
+                .AsSplitQuery()
+                .OrderBy(r => r.StartDate).ThenBy(r => r.Id)
                 .Skip((page - 1) * pageSize).Take(pageSize)
                 .ToListAsync(ct);
 

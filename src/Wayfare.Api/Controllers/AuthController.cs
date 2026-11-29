@@ -53,5 +53,13 @@ namespace Wayfare.Api.Controllers
             await auth.ChangePasswordAsync(userId, request, ct);
             return NoContent();
         }
+
+        [HttpPost("logout")]
+        [AllowAnonymous]   // the access token may already have expired; the refresh token is the credential
+        public async Task<IActionResult> Logout(RefreshRequest request, CancellationToken ct)
+        {
+            await auth.LogoutAsync(request, ct);
+            return NoContent();
+        }
     }
 }

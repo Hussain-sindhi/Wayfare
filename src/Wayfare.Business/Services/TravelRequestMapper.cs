@@ -13,6 +13,7 @@ namespace Wayfare.Business.Services
             Id = r.Id,
             RequestNumber = r.RequestNumber,
             EmployeeId = r.EmployeeId,
+            EmployeeName = r.Employee?.FullName,
             Purpose = r.Purpose,
             FromCity = r.FromCity,
             ToCity = r.ToCity,
