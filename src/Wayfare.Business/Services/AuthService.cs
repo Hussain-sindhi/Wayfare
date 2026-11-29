@@ -1,9 +1,10 @@
-﻿using System;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using System;
 using System.Collections.Generic;
 using System.Text;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
 using Wayfare.Business.Dtos;
+using Wayfare.Business.Exceptions;
 using Wayfare.Business.Interfaces;
 using Wayfare.Data.Entities;
 using Wayfare.Data.Repositories;
@@ -44,6 +45,19 @@ namespace Wayfare.Business.Services
             // Rotation: the old token dies, a new pair is issued (saved together in IssueAsync).
             stored.RevokedAt = DateTime.UtcNow;
             return await IssueAsync(user, ct);
+        }
+
+        public async Task ChangePasswordAsync(string identityUserId, ChangePasswordRequest request, CancellationToken ct = default)
+        {
+            var user = await userManager.FindByIdAsync(identityUserId)
+                ?? throw new NotFoundException("User not found.");
+
+            var result = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+            if (!result.Succeeded)
+                throw new BusinessRuleException(string.Join(" ", result.Errors.Select(e => e.Description)));
+
+            // Other devices must log in again with the new password.
+            await refreshTokens.RevokeAllForUserAsync(user.Id, DateTime.UtcNow, ct);
         }
 
         private async Task<AuthResponse?> IssueAsync(IdentityUser user, CancellationToken ct)

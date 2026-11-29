@@ -15,5 +15,10 @@ namespace Wayfare.Data.Repositories
             db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == tokenHash, ct);
 
         public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+
+        public Task RevokeAllForUserAsync(string identityUserId, DateTime nowUtc, CancellationToken ct = default) =>
+    db.RefreshTokens
+        .Where(t => t.IdentityUserId == identityUserId && t.RevokedAt == null)
+        .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, (DateTime?)nowUtc), ct);
     }
 }

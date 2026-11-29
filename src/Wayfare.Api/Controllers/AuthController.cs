@@ -1,8 +1,8 @@
-﻿using Azure.Core;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wayfare.Business.Constants;
 using Wayfare.Business.Dtos;
+using Wayfare.Business.Exceptions;
 using Wayfare.Business.Interfaces;
 
 namespace Wayfare.Api.Controllers
@@ -41,5 +41,17 @@ namespace Wayfare.Api.Controllers
             email = User.FindFirst(ClaimNames.Email)?.Value,
             roles = User.FindAll(ClaimNames.Role).Select(c => c.Value)
         });
+
+
+        [HttpPost("change-password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken ct)
+        {
+            var userId = User.FindFirst(ClaimNames.UserId)?.Value
+                ?? throw new ForbiddenException("Your token does not contain a user id.");
+
+            await auth.ChangePasswordAsync(userId, request, ct);
+            return NoContent();
+        }
     }
 }
