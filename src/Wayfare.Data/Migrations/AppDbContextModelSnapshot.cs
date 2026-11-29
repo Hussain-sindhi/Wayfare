@@ -24,6 +24,8 @@ namespace Wayfare.Data.Migrations
 
             modelBuilder.HasSequence("ExpenseClaimNumbers");
 
+            modelBuilder.HasSequence("SupportTicketNumbers");
+
             modelBuilder.HasSequence("TravelRequestNumbers");
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -330,6 +332,8 @@ namespace Wayfare.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Timestamp");
 
                     b.HasIndex("EntityName", "EntityId");
 
@@ -792,6 +796,8 @@ namespace Wayfare.Data.Migrations
                     b.HasIndex("AssignedToId");
 
                     b.HasIndex("RaisedById");
+
+                    b.HasIndex("Status");
 
                     b.HasIndex("TicketNumber")
                         .IsUnique();

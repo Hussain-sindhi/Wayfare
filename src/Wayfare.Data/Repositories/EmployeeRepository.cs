@@ -24,5 +24,20 @@ namespace Wayfare.Data.Repositories
              where r.Name == roleName && e.IsActive
              orderby e.Id
              select e).FirstOrDefaultAsync(ct);
+
+        public Task<List<Employee>> GetActiveInRoleAsync(string roleName, CancellationToken ct = default) =>
+        (from e in db.Employees.AsNoTracking()
+        join ur in db.UserRoles on e.IdentityUserId equals ur.UserId
+        join r in db.Roles on ur.RoleId equals r.Id
+        where r.Name == roleName && e.IsActive
+        orderby e.FullName
+        select e).ToListAsync(ct);
+
+        public Task<int?> GetDepartmentIdHeadedByAsync(int employeeId, CancellationToken ct = default) =>
+            db.Departments.AsNoTracking()
+                .Where(d => d.HeadEmployeeId == employeeId)
+                .OrderBy(d => d.Id)
+                .Select(d => (int?)d.Id)
+                .FirstOrDefaultAsync(ct);
     }
 }

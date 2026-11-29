@@ -11,6 +11,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
 {
     public const string TravelRequestSequence = "TravelRequestNumbers";
     public const string ExpenseClaimSequence = "ExpenseClaimNumbers";
+    public const string TicketSequence = "SupportTicketNumbers";
     private static readonly JsonSerializerOptions AuditJson = new()
     {
         Converters = { new JsonStringEnumConverter() }
@@ -137,6 +138,11 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
             r.HasIndex(x => x.TokenHash).IsUnique();
             r.HasIndex(x => x.IdentityUserId);
         });
+
+        // 7c. Sequence behind TK-YYYY-NNNNNN ticket numbers, plus indexes the queue and audit viewer rely on
+        b.HasSequence<long>(TicketSequence).StartsAt(1).IncrementsBy(1);
+        b.Entity<SupportTicket>().HasIndex(t => t.Status);
+        b.Entity<AuditLog>().HasIndex(a => a.Timestamp);
 
 
         // 8. Audit log lookups

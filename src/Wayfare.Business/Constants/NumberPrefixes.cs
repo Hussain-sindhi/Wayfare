@@ -8,5 +8,6 @@ namespace Wayfare.Business.Constants
     {
         public const string TravelRequest = "TR";
         public const string ExpenseClaim = "EC";
+        public const string Ticket = "TK";
     }
 }

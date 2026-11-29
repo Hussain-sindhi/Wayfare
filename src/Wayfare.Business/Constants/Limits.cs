@@ -21,5 +21,10 @@ namespace Wayfare.Business.Constants
         public const int ExpenseDateLookbackDays = 30;
         public const decimal ReceiptRequiredAboveBase = 500m;
         public const int MaxReceiptBytes = 5 * 1024 * 1024;
+
+        public const int DefaultReportRows = 100;
+        public const int MaxReportRows = 500;
+        public const int DefaultAuditPageSize = 50;
+        public const int MaxAuditPageSize = 100;
     }
 }
