@@ -1,0 +1,103 @@
+<div class="page">
+  <button type="button" class="back-link" (click)="back()"><mat-icon>arrow_back</mat-icon> Back</button>
+
+  @if (loading()) {
+    <div class="card loading">
+      <span class="skeleton" style="width: 35%; height: 26px"></span>
+      <span class="skeleton" style="width: 60%; height: 18px"></span>
+      <span class="skeleton" style="width: 100%; height: 90px"></span>
+    </div>
+  } @else if (request(); as r) {
+    <header class="head">
+      <div class="head__title">
+        <div class="head__top">
+          <h2>{{ r.requestNumber }}</h2>
+          <wf-status-badge [status]="r.status" />
+        </div>
+        <p class="head__route">{{ r.fromCity }} → {{ r.toCity }}</p>
+        @if (!isOwner() && r.employeeName) {
+          <p class="muted">Requested by {{ r.employeeName }}</p>
+        }
+      </div>
+
+      <div class="head__actions">
+        @if (canEdit()) {
+          <a mat-stroked-button [routerLink]="['/travel-requests', r.id, 'edit']"><mat-icon>edit</mat-icon> Edit</a>
+        }
+        @if (canSubmit()) {
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="submit()">
+            @if (busy()) {
+              <mat-spinner diameter="20" />
+            } @else {
+              <mat-icon>send</mat-icon> Submit
+            }
+          </button>
+        }
+        @if (canClaim()) {
+          <a mat-flat-button routerLink="/expenses" [queryParams]="{ tripId: r.id }">
+            <mat-icon>receipt_long</mat-icon> Claim expenses
+          </a>
+        }
+        @if (canCancel()) {
+          <button mat-button type="button" class="cancel" [disabled]="busy()" (click)="cancel()">Cancel request</button>
+        }
+      </div>
+    </header>
+
+    @if (r.status === 'Draft' && isOwner() && r.segments.length === 0) {
+      <div class="notice warn spaced">
+        <mat-icon>info</mat-icon>
+        <span>This draft has no itinerary yet. Edit it and add at least one segment before submitting.</span>
+      </div>
+    }
+
+    @if (r.hasPolicyViolation) {
+      <div class="notice warn spaced" role="status">
+        <mat-icon>warning_amber</mat-icon>
+        <div>
+          <strong>Policy violations were flagged</strong>
+          <ul>
+            @for (v of violations(); track v) {
+              <li>{{ v }}</li>
+            }
+          </ul>
+          <span class="small">Flagged requests also need your department head's approval.</span>
+        </div>
+      </div>
+    }
+
+    <div class="layout">
+      <div class="col">
+        <section class="card">
+          <h3>Trip details</h3>
+          <dl class="summary">
+            <div><dt>Purpose</dt><dd>{{ r.purpose }}</dd></div>
+            <div><dt>Dates</dt><dd>{{ r.startDate | date: 'EEE, d MMM y' }} – {{ r.endDate | date: 'EEE, d MMM y' }}</dd></div>
+            <div><dt>Advance requested</dt><dd>{{ r.advanceRequested | money: r.currency }}</dd></div>
+            <div><dt>Estimated total</dt><dd class="strong">{{ r.estimatedCost | money: r.currency }}</dd></div>
+            <div><dt>Created</dt><dd>{{ r.createdAt | utc | date: 'd MMM y, HH:mm' }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="card">
+          <h3>Itinerary</h3>
+          <wf-segment-list [segments]="r.segments" [currency]="r.currency" />
+        </section>
+      </div>
+
+      <aside class="col">
+        <section class="card">
+          <h3>Approvals</h3>
+          <wf-approval-timeline [steps]="r.approvals" />
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <div class="state">
+      <span class="state__icon"><mat-icon>lock_outline</mat-icon></span>
+      <h3>Trip unavailable</h3>
+      <p class="muted">{{ failure() }}</p>
+      <a mat-stroked-button routerLink="/travel-requests">Go to my trips</a>
+    </div>
+  }
+</div>

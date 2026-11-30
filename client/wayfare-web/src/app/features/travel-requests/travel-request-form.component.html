@@ -1,0 +1,338 @@
+<div class="page">
+  <a class="back-link" routerLink="/travel-requests"><mat-icon>arrow_back</mat-icon> My trips</a>
+
+  <header class="page-head">
+    <div>
+      <h2>{{ request() ? request()!.requestNumber : 'New trip request' }}</h2>
+      <p class="muted">
+        {{ request() ? 'Draft · saved automatically as you go' : 'It is saved as a draft after the first step.' }}
+      </p>
+    </div>
+  </header>
+
+  <ol class="steps" aria-label="Progress">
+    @for (name of stepNames; track name; let i = $index) {
+      <li class="steps__item" [class.is-active]="step() === i" [class.is-done]="step() > i">
+        <button type="button" class="steps__btn" [disabled]="!canVisit(i)" (click)="goTo(i)">
+          <span class="steps__dot">
+            @if (step() > i) {
+              <mat-icon>check</mat-icon>
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="steps__label">{{ name }}</span>
+        </button>
+      </li>
+    }
+  </ol>
+
+  @if (loading()) {
+    <div class="card loading">
+      <span class="skeleton" style="width: 45%; height: 22px"></span>
+      <span class="skeleton" style="width: 100%; height: 56px"></span>
+      <span class="skeleton" style="width: 100%; height: 56px"></span>
+    </div>
+  } @else {
+    @switch (step()) {
+      <!-- ============================ STEP 1 ============================ -->
+      @case (0) {
+        <form class="card panel" [formGroup]="tripForm" (ngSubmit)="saveDetails()" novalidate>
+          <h3>Where and when are you travelling?</h3>
+
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>Purpose of the trip</mat-label>
+            <textarea matInput formControlName="purpose" rows="3" maxlength="500"></textarea>
+            <mat-hint align="end">{{ tripForm.controls.purpose.value.length }}/500</mat-hint>
+            @if (tripForm.controls.purpose.hasError('required')) {
+              <mat-error>Purpose is required</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="grid-2">
+            <mat-form-field appearance="outline">
+              <mat-label>From</mat-label>
+              <input matInput formControlName="fromCity" autocomplete="off" />
+              <mat-icon matIconSuffix>trip_origin</mat-icon>
+              @if (tripForm.controls.fromCity.hasError('required')) {
+                <mat-error>Origin city is required</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>To</mat-label>
+              <input matInput formControlName="toCity" autocomplete="off" />
+              <mat-icon matIconSuffix>place</mat-icon>
+              @if (tripForm.controls.toCity.hasError('required')) {
+                <mat-error>Destination city is required</mat-error>
+              } @else if (tripForm.controls.toCity.hasError('sameCity')) {
+                <mat-error>Destination must be different from the origin</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="grid-2">
+            <mat-form-field appearance="outline">
+              <mat-label>Start date</mat-label>
+              <input matInput [matDatepicker]="startPicker" [min]="today" formControlName="startDate" />
+              <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+              <mat-datepicker #startPicker />
+              @if (tripForm.controls.startDate.hasError('required')) {
+                <mat-error>Start date is required</mat-error>
+              } @else if (tripForm.controls.startDate.hasError('matDatepickerMin')) {
+                <mat-error>Start date cannot be in the past</mat-error>
+              } @else if (tripForm.controls.startDate.hasError('matDatepickerParse')) {
+                <mat-error>Enter a valid date</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>End date</mat-label>
+              <input matInput [matDatepicker]="endPicker" [min]="startDateValue() ?? today" formControlName="endDate" />
+              <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+              <mat-datepicker #endPicker />
+              @if (tripForm.controls.endDate.hasError('required')) {
+                <mat-error>End date is required</mat-error>
+              } @else if (tripForm.controls.endDate.hasError('matDatepickerMin')) {
+                <mat-error>End date cannot be before the start date</mat-error>
+              } @else if (tripForm.controls.endDate.hasError('matDatepickerParse')) {
+                <mat-error>Enter a valid date</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <div class="grid-2">
+            <mat-form-field appearance="outline">
+              <mat-label>Currency</mat-label>
+              <input matInput formControlName="currency" />
+              <mat-hint>Requests are submitted in INR</mat-hint>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Advance requested</mat-label>
+              <span matTextPrefix>₹&nbsp;</span>
+              <input matInput type="number" min="0" formControlName="advanceRequested" />
+              <mat-hint>Settled against your expense claim later</mat-hint>
+              @if (tripForm.controls.advanceRequested.invalid) {
+                <mat-error>Enter 0 or more</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          @if (error()) {
+            <div class="notice danger" role="alert">
+              <mat-icon>error_outline</mat-icon>
+              <span>{{ error() }}</span>
+            </div>
+          }
+
+          <div class="actions">
+            <a mat-button routerLink="/travel-requests">Cancel</a>
+            <button mat-flat-button type="submit" [disabled]="busy()">
+              @if (busy()) {
+                <mat-spinner diameter="20" />
+              } @else {
+                Next: Itinerary <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+              }
+            </button>
+          </div>
+        </form>
+      }
+
+      <!-- ============================ STEP 2 ============================ -->
+      @case (1) {
+        <section class="panel">
+          <div class="card">
+            <div class="section-head">
+              <h3>Itinerary</h3>
+              <div class="total">
+                <span class="muted">Estimated total</span>
+                <strong>{{ request()?.estimatedCost | money: request()?.currency }}</strong>
+              </div>
+            </div>
+            <wf-segment-list
+              [segments]="segments()"
+              [currency]="request()?.currency ?? 'INR'"
+              [removable]="true"
+              [busy]="busy()"
+              (remove)="removeSegment($event)"
+            />
+          </div>
+
+          <form class="card add" [formGroup]="segmentForm" (ngSubmit)="addSegment()" novalidate>
+            <h3>Add a segment</h3>
+
+            <mat-button-toggle-group formControlName="mode" class="modes" aria-label="Segment type">
+              @for (m of modes; track m.value) {
+                <mat-button-toggle [value]="m.value">
+                  <mat-icon>{{ m.icon }}</mat-icon>
+                  <span class="mode-label">{{ m.label }}</span>
+                </mat-button-toggle>
+              }
+            </mat-button-toggle-group>
+
+            <div class="grid-2">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ isHotel() ? 'City' : 'From' }}</mat-label>
+                <input matInput formControlName="origin" autocomplete="off" />
+                @if (segmentForm.controls.origin.hasError('required')) {
+                  <mat-error>Required</mat-error>
+                }
+              </mat-form-field>
+
+              @if (!isHotel()) {
+                <mat-form-field appearance="outline">
+                  <mat-label>To</mat-label>
+                  <input matInput formControlName="destination" autocomplete="off" />
+                  @if (segmentForm.controls.destination.hasError('required')) {
+                    <mat-error>Required</mat-error>
+                  }
+                </mat-form-field>
+              }
+            </div>
+
+            <div class="grid-2">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ isHotel() ? 'Check-in' : 'Departure' }}</mat-label>
+                <input
+                  matInput
+                  type="datetime-local"
+                  formControlName="departureAt"
+                  [attr.min]="tripStart() ? tripStart() + 'T00:00' : null"
+                  [attr.max]="tripEnd() ? tripEnd() + 'T23:59' : null"
+                />
+                @if (segmentForm.controls.departureAt.hasError('required')) {
+                  <mat-error>Required</mat-error>
+                }
+                <mat-hint>Within your trip dates</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>{{ isHotel() ? 'Check-out' : 'Arrival' }}</mat-label>
+                <input matInput type="datetime-local" formControlName="arrivalAt" />
+                @if (segmentForm.controls.arrivalAt.hasError('required')) {
+                  <mat-error>Required</mat-error>
+                }
+              </mat-form-field>
+            </div>
+
+            @if (segmentForm.errors && segmentForm.controls.arrivalAt.touched) {
+              <p class="form-error">
+                {{
+                  segmentForm.hasError('hotelNights')
+                    ? 'Check-out must be at least one day after check-in.'
+                    : 'Arrival must be after departure.'
+                }}
+              </p>
+            }
+
+            <div class="grid-2">
+              @if (mode() === 'Flight') {
+                <mat-form-field appearance="outline">
+                  <mat-label>Travel class</mat-label>
+                  <mat-select formControlName="travelClass">
+                    @for (c of flightClasses; track c.value) {
+                      <mat-option [value]="c.value">{{ c.label }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              }
+
+              <mat-form-field appearance="outline">
+                <mat-label>Estimated cost{{ isHotel() ? ' (whole stay)' : '' }}</mat-label>
+                <span matTextPrefix>₹&nbsp;</span>
+                <input matInput type="number" min="0" formControlName="estimatedCost" />
+                @if (segmentForm.controls.estimatedCost.hasError('required')) {
+                  <mat-error>Required</mat-error>
+                } @else if (segmentForm.controls.estimatedCost.hasError('min')) {
+                  <mat-error>Enter 0 or more</mat-error>
+                }
+              </mat-form-field>
+            </div>
+
+            @if (error()) {
+              <div class="notice danger" role="alert">
+                <mat-icon>error_outline</mat-icon>
+                <span>{{ error() }}</span>
+              </div>
+            }
+
+            <div class="add__actions">
+              <button mat-stroked-button type="submit" [disabled]="busy()">
+                @if (busy()) {
+                  <mat-spinner diameter="18" />
+                } @else {
+                  <mat-icon>add</mat-icon> Add segment
+                }
+              </button>
+            </div>
+          </form>
+
+          <div class="actions">
+            <button mat-button type="button" (click)="goTo(0)"><mat-icon>arrow_back</mat-icon> Back</button>
+            <button mat-flat-button type="button" [disabled]="segments().length === 0" (click)="goTo(2)">
+              Next: Review <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            </button>
+          </div>
+          @if (segments().length === 0) {
+            <p class="muted hint">Add at least one segment to continue.</p>
+          }
+        </section>
+      }
+
+      <!-- ============================ STEP 3 ============================ -->
+      @case (2) {
+        @if (request(); as r) {
+          <section class="panel">
+            <div class="card">
+              <h3>Review your request</h3>
+              <dl class="summary">
+                <div><dt>Purpose</dt><dd>{{ r.purpose }}</dd></div>
+                <div><dt>Route</dt><dd>{{ r.fromCity }} → {{ r.toCity }}</dd></div>
+                <div><dt>Dates</dt><dd>{{ r.startDate | date: 'd MMM y' }} – {{ r.endDate | date: 'd MMM y' }}</dd></div>
+                <div><dt>Advance requested</dt><dd>{{ r.advanceRequested | money: r.currency }}</dd></div>
+                <div><dt>Estimated total</dt><dd class="strong">{{ r.estimatedCost | money: r.currency }}</dd></div>
+              </dl>
+            </div>
+
+            <div class="card">
+              <h3>Itinerary</h3>
+              <wf-segment-list [segments]="r.segments" [currency]="r.currency" />
+            </div>
+
+            <div class="notice">
+              <mat-icon>rule</mat-icon>
+              <span>
+                Policy checks run when you submit. Your manager always approves first. If the trip is expensive or breaks
+                a policy, your department head is asked too, and very large trips also need an executive.
+              </span>
+            </div>
+
+            @if (error()) {
+              <div class="notice danger" role="alert">
+                <mat-icon>error_outline</mat-icon>
+                <span>{{ error() }}</span>
+              </div>
+            }
+
+            <div class="actions actions--split">
+              <button mat-button type="button" (click)="goTo(1)"><mat-icon>arrow_back</mat-icon> Back</button>
+              <span class="actions__right">
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="saveAndExit()">
+                  Save draft &amp; exit
+                </button>
+                <button mat-flat-button type="button" [disabled]="busy()" (click)="submit()">
+                  @if (busy()) {
+                    <mat-spinner diameter="20" />
+                  } @else {
+                    <mat-icon>send</mat-icon> Submit for approval
+                  }
+                </button>
+              </span>
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+</div>

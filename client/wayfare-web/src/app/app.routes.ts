@@ -23,16 +23,16 @@ export const routes: Routes = [
         data: { title: 'Dashboard' },
         loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
-      {
+           {
         path: 'travel-requests',
-        data: { title: 'My trips', blurb: 'Create, edit and track your travel requests.' },
-        loadComponent: comingSoon,
+        loadChildren: () => import('./features/travel-requests/travel-requests.routes').then((m) => m.TRAVEL_REQUEST_ROUTES),
       },
       {
         path: 'team',
         canActivate: [roleGuard],
-        data: { title: 'Team trips', roles: Access.team, blurb: 'Travel requests from your team.' },
-        loadComponent: comingSoon,
+        data: { title: 'Team trips', roles: Access.team, mode: 'team' },
+        loadComponent: () =>
+          import('./features/travel-requests/travel-request-list.component').then((m) => m.TravelRequestListComponent),
       },
       {
         path: 'approvals',

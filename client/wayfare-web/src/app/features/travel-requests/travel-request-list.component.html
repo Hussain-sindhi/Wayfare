@@ -1,0 +1,101 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h2>{{ isTeam ? 'Team trips' : 'My trips' }}</h2>
+      <p class="muted">
+        {{ isTeam ? 'Requests from your direct reports and department.' : 'Your travel requests, from draft to completed.' }}
+      </p>
+    </div>
+
+    @if (!isTeam) {
+      <a mat-flat-button routerLink="/travel-requests/new">
+        <mat-icon>add</mat-icon>
+        New trip
+      </a>
+    }
+  </header>
+
+  <div class="filters" role="group" aria-label="Filter by status">
+    @for (f of filters; track f ?? 'all') {
+      <button type="button" class="chip" [class.is-active]="status() === f" (click)="setFilter(f)">
+        {{ f ? humanize(f) : 'All' }}
+      </button>
+    }
+  </div>
+
+  @if (failed()) {
+    <div class="state">
+      <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+      <h3>Could not load trips</h3>
+      <p class="muted">Check your connection and try again.</p>
+      <button mat-stroked-button type="button" (click)="retry()">Try again</button>
+    </div>
+  } @else if (result(); as res) {
+    @if (res.items.length === 0) {
+      <div class="state">
+        <span class="state__icon"><mat-icon>luggage</mat-icon></span>
+        @if (status()) {
+          <h3>No {{ humanize(status()) }} trips</h3>
+          <p class="muted">Try another filter.</p>
+        } @else if (isTeam) {
+          <h3>No team trips yet</h3>
+          <p class="muted">Requests from your team will appear here once they are submitted.</p>
+        } @else {
+          <h3>No trips yet</h3>
+          <p class="muted">Create your first travel request. It is saved as a draft until you submit it.</p>
+          <a mat-flat-button routerLink="/travel-requests/new"><mat-icon>add</mat-icon> New trip</a>
+        }
+      </div>
+    } @else {
+      <div class="list" [class.is-loading]="loading()">
+        @for (r of res.items; track r.id; let i = $index) {
+          <a class="trip" [routerLink]="['/travel-requests', r.id]" [style.--i]="i">
+            <div class="trip__top">
+              <span class="trip__number">{{ r.requestNumber }}</span>
+              <wf-status-badge [status]="r.status" />
+              @if (r.hasPolicyViolation) {
+                <mat-icon class="trip__flag" matTooltip="A policy violation was flagged">warning_amber</mat-icon>
+              }
+            </div>
+
+            <div class="trip__route">
+              <strong>{{ r.fromCity }}</strong>
+              <mat-icon>arrow_forward</mat-icon>
+              <strong>{{ r.toCity }}</strong>
+            </div>
+
+            <p class="trip__purpose muted">{{ r.purpose }}</p>
+
+            <div class="trip__meta">
+              <span><mat-icon>event</mat-icon> {{ r.startDate | date: 'd MMM' }} – {{ r.endDate | date: 'd MMM y' }}</span>
+              <span><mat-icon>route</mat-icon> {{ r.segments.length }} segment{{ r.segments.length === 1 ? '' : 's' }}</span>
+              @if (isTeam && r.employeeName) {
+                <span><mat-icon>person</mat-icon> {{ r.employeeName }}</span>
+              }
+              <span class="trip__cost">{{ r.estimatedCost | money: r.currency }}</span>
+            </div>
+          </a>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="res.totalCount"
+        [pageSize]="pageSize()"
+        [pageIndex]="page()"
+        [pageSizeOptions]="[5, 10, 20]"
+        (page)="onPage($event)"
+        aria-label="Select page of trips"
+      />
+    }
+  } @else {
+    <div class="list">
+      @for (n of skeletons; track n) {
+        <div class="trip trip--skeleton">
+          <span class="skeleton" style="width: 40%; height: 18px"></span>
+          <span class="skeleton" style="width: 65%; height: 22px"></span>
+          <span class="skeleton" style="width: 90%; height: 14px"></span>
+        </div>
+      }
+    </div>
+  }
+</div>
