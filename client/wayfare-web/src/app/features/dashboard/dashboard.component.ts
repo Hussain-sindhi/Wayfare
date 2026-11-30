@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
@@ -8,7 +9,7 @@ import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth.service';
 import { PagedResult } from '../../core/models';
-import { Access, Roles } from '../../core/roles';
+import { Access } from '../../core/roles';
 import { CountUpComponent } from '../../shared/count-up.component';
 
 interface WidgetDef {
@@ -28,7 +29,7 @@ interface WidgetState {
 
 @Component({
   selector: 'wf-dashboard',
-  imports: [RouterLink, MatIconModule, CountUpComponent],
+  imports: [RouterLink, MatButtonModule, MatIconModule, CountUpComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -105,7 +106,7 @@ export class DashboardComponent {
       hint: 'Support requests that need attention',
       icon: 'support_agent',
       link: '/support',
-      roles: [Roles.TravelDesk, Roles.Admin],
+      roles: Access.admin,
       load: () => this.count('/tickets?status=Open&pageSize=1'),
     },
   ];

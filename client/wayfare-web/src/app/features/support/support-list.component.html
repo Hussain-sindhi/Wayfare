@@ -1,0 +1,191 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h2>Support</h2>
+      <p class="muted">Raise and follow travel support tickets.</p>
+    </div>
+    <button mat-flat-button type="button" (click)="openNewTicket()">
+      <mat-icon>add</mat-icon>
+      <span>New ticket</span>
+    </button>
+  </header>
+
+  @if (isAdmin()) {
+    <mat-tab-group animationDuration="180ms">
+      <!-- ==================== DESK QUEUE (Admin default) ==================== -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <span class="tab-label">
+            Desk queue
+            <span class="tab-count">{{ deskResult()?.totalCount ?? 0 }}</span>
+          </span>
+        </ng-template>
+
+        <div class="tab-body">
+          <div class="filters">
+            <div class="chips" role="group" aria-label="Filter desk queue by status">
+              @for (s of statuses; track s ?? 'all') {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.is-active]="deskStatus() === s"
+                  (click)="setDeskStatus(s)"
+                >
+                  {{ s ? humanize(s) : 'All' }}
+                </button>
+              }
+            </div>
+            <div class="toggles">
+              <mat-checkbox [checked]="unassignedOnly()" (change)="toggleUnassigned($event.checked)">
+                Unassigned only
+              </mat-checkbox>
+              <mat-checkbox [checked]="assignedToMe()" (change)="toggleAssignedToMe($event.checked)">
+                Assigned to me
+              </mat-checkbox>
+            </div>
+          </div>
+
+          @if (deskFailed()) {
+            <div class="state">
+              <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+              <h3>Could not load support queue</h3>
+              <p class="muted">Check your connection and try again.</p>
+              <button mat-stroked-button type="button" (click)="reloadDesk$.next()">Try again</button>
+            </div>
+          } @else if (deskLoading() && !deskResult()) {
+            <div class="skeletons">
+              @for (n of skeletons; track n) {
+                <div class="card skel-card">
+                  <span class="skeleton" style="width: 28%; height: 18px"></span>
+                  <span class="skeleton" style="width: 65%; height: 18px"></span>
+                </div>
+              }
+            </div>
+          } @else if ((deskResult()?.items?.length ?? 0) === 0) {
+            <div class="state">
+              <span class="state__icon"><mat-icon>support_agent</mat-icon></span>
+              <h3>No tickets in this queue</h3>
+              <p class="muted">Try clearing your filters to see all tickets.</p>
+            </div>
+          } @else {
+            <ul class="ticket-list">
+              @for (t of deskResult()!.items; track t.id) {
+                <li>
+                  <a class="ticket-card" [routerLink]="['/support', t.id]">
+                    <div class="ticket-card__top">
+                      <span class="ref-num">{{ t.ticketNumber }}</span>
+                      <wf-status-badge [status]="t.status" />
+                      <span class="muted small">
+                        {{ t.assignedToName ? 'Assigned to ' + t.assignedToName : 'Unassigned' }}
+                      </span>
+                    </div>
+                    <strong class="ticket-card__subject">{{ t.subject }}</strong>
+                    <div class="ticket-card__meta muted small">
+                      <span>Raised by {{ t.raisedByName }}</span>
+                      <span>· Updated {{ t.updatedAt | utc | date: 'd MMM y, HH:mm' }}</span>
+                    </div>
+                  </a>
+                </li>
+              }
+            </ul>
+            <mat-paginator
+              [length]="deskResult()!.totalCount"
+              [pageIndex]="deskPage()"
+              [pageSize]="deskPageSize()"
+              [pageSizeOptions]="[10, 20, 50]"
+              (page)="onDeskPage($event)"
+              aria-label="Desk queue pagination"
+            />
+          }
+        </div>
+      </mat-tab>
+
+      <!-- ==================== MY TICKETS (Admin) ==================== -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <span class="tab-label">
+            My tickets
+            <span class="tab-count">{{ myResult()?.totalCount ?? 0 }}</span>
+          </span>
+        </ng-template>
+
+        <div class="tab-body">
+          <ng-container *ngTemplateOutlet="myTicketsTpl" />
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  } @else {
+    <ng-container *ngTemplateOutlet="myTicketsTpl" />
+  }
+
+  <ng-template #myTicketsTpl>
+    <div class="filters">
+      <div class="chips" role="group" aria-label="Filter my tickets by status">
+        @for (s of statuses; track s ?? 'all') {
+          <button
+            type="button"
+            class="chip"
+            [class.is-active]="myStatus() === s"
+            (click)="setMyStatus(s)"
+          >
+            {{ s ? humanize(s) : 'All' }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (myFailed()) {
+      <div class="state">
+        <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+        <h3>Could not load your tickets</h3>
+        <p class="muted">Check your connection and try again.</p>
+        <button mat-stroked-button type="button" (click)="reloadMine$.next()">Try again</button>
+      </div>
+    } @else if (myLoading() && !myResult()) {
+      <div class="skeletons">
+        @for (n of skeletons; track n) {
+          <div class="card skel-card">
+            <span class="skeleton" style="width: 28%; height: 18px"></span>
+            <span class="skeleton" style="width: 65%; height: 18px"></span>
+          </div>
+        }
+      </div>
+    } @else if ((myResult()?.items?.length ?? 0) === 0) {
+      <div class="state">
+        <span class="state__icon"><mat-icon>support_agent</mat-icon></span>
+        <h3>No support tickets yet</h3>
+        <p class="muted">Need help with a booking or claim? Raise a ticket.</p>
+        <button mat-flat-button type="button" (click)="openNewTicket()">New ticket</button>
+      </div>
+    } @else {
+      <ul class="ticket-list">
+        @for (t of myResult()!.items; track t.id) {
+          <li>
+            <a class="ticket-card" [routerLink]="['/support', t.id]">
+              <div class="ticket-card__top">
+                <span class="ref-num">{{ t.ticketNumber }}</span>
+                <wf-status-badge [status]="t.status" />
+                @if (t.assignedToName) {
+                  <span class="muted small">Assignee: {{ t.assignedToName }}</span>
+                }
+              </div>
+              <strong class="ticket-card__subject">{{ t.subject }}</strong>
+              <div class="ticket-card__meta muted small">
+                <span>Created {{ t.createdAt | utc | date: 'd MMM y' }}</span>
+                <span>· Updated {{ t.updatedAt | utc | date: 'd MMM y, HH:mm' }}</span>
+              </div>
+            </a>
+          </li>
+        }
+      </ul>
+      <mat-paginator
+        [length]="myResult()!.totalCount"
+        [pageIndex]="myPage()"
+        [pageSize]="myPageSize()"
+        [pageSizeOptions]="[10, 20, 50]"
+        (page)="onMyPage($event)"
+        aria-label="My tickets pagination"
+      />
+    }
+  </ng-template>
+</div>

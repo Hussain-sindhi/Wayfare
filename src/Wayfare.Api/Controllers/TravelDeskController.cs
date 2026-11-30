@@ -8,7 +8,7 @@ namespace Wayfare.Api.Controllers
 {
     [ApiController]
     [Route("api/travel-desk")]
-    [Authorize(Roles = Roles.TravelDesk + "," + Roles.Admin)]
+    [Authorize(Roles = Roles.Admin)]
     public class TravelDeskController(ITravelDeskService service) : ControllerBase
     {
         [HttpGet("queue")]

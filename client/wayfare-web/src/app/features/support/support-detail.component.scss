@@ -1,0 +1,145 @@
+.skel-card {
+  display: grid;
+  gap: 12px;
+}
+
+.err-banner {
+  margin-bottom: 16px;
+}
+
+.ticket-head {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ticket-head__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.ref-num {
+  font-weight: 700;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-chip {
+  gap: 5px;
+  text-decoration: none;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+}
+
+.ticket-head__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ticket-head__meta {
+  margin: 0;
+}
+
+.ticket-head__desc {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.ticket-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--wf-outline);
+}
+
+.ctrl {
+  min-width: 200px;
+}
+
+.close-btn {
+  margin-left: auto;
+  --mat-button-outlined-label-text-color: var(--wf-danger);
+  --mat-button-outlined-container-stroke-color: #fecaca;
+}
+
+.thread {
+  display: grid;
+  gap: 16px;
+}
+
+.thread__heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.messages {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.msg {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.msg--own {
+  justify-content: flex-end;
+}
+
+.msg__bubble {
+  max-width: min(580px, 85%);
+  padding: 12px 16px;
+  border: 1px solid var(--wf-outline);
+  border-radius: var(--wf-radius);
+  background: var(--wf-surface-alt);
+}
+
+.msg--own .msg__bubble {
+  border-color: color-mix(in srgb, var(--wf-primary) 28%, var(--wf-outline));
+  background: color-mix(in srgb, var(--wf-primary) 7%, var(--wf-surface));
+}
+
+.msg__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.msg__body {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.composer {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wf-outline);
+}
+
+.full {
+  width: 100%;
+}
+
+.composer__actions {
+  display: flex;
+  justify-content: flex-end;
+}

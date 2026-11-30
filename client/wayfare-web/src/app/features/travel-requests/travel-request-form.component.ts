@@ -49,16 +49,27 @@ function differentFrom(otherControl: string): ValidatorFn {
   };
 }
 
+/** Requires a full 4-digit year (2000–2099) so datetime-local fields cannot store 5–6 digit years. */
+const validDateTime: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = (control.value as string | null) ?? '';
+  if (!value) return null;
+  const match = /^(\d{4})-\d{2}-\d{2}T\d{2}:\d{2}/.exec(value);
+  if (!match) return { invalidDate: true };
+  const year = Number(match[1]);
+  return year >= 2000 && year <= 2099 && !Number.isNaN(Date.parse(value)) ? null : { invalidDate: true };
+};
+
 /** Arrival after departure; for hotels, check-out on a later day than check-in. */
 const segmentTimes: ValidatorFn = (group: AbstractControl): ValidationErrors | null => {
   const departure = group.get('departureAt')?.value as string;
   const arrival = group.get('arrivalAt')?.value as string;
   if (!departure || !arrival) return null;
+  if (group.get('departureAt')?.invalid || group.get('arrivalAt')?.invalid) return null;
 
   if (group.get('mode')?.value === 'Hotel') {
     return arrival.slice(0, 10) > departure.slice(0, 10) ? null : { hotelNights: true };
   }
-  return arrival > departure ? null : { arrivalOrder: true };
+  return Date.parse(arrival) > Date.parse(departure) ? null : { arrivalOrder: true };
 };
 
 @Component({
@@ -122,8 +133,8 @@ export class TravelRequestFormComponent {
       mode: ['Flight' as TravelMode, Validators.required],
       origin: ['', [Validators.required, Validators.maxLength(100)]],
       destination: ['', [Validators.required, Validators.maxLength(100)]],
-      departureAt: ['', Validators.required],
-      arrivalAt: ['', Validators.required],
+      departureAt: ['', [Validators.required, validDateTime]],
+      arrivalAt: ['', [Validators.required, validDateTime]],
       travelClass: ['Economy' as FlightClass],
       estimatedCost: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
     },
@@ -131,6 +142,9 @@ export class TravelRequestFormComponent {
   );
   protected readonly mode = toSignal(this.segmentForm.controls.mode.valueChanges, {
     initialValue: 'Flight' as TravelMode,
+  });
+  protected readonly departureValue = toSignal(this.segmentForm.controls.departureAt.valueChanges, {
+    initialValue: '',
   });
   protected readonly isHotel = computed(() => this.mode() === 'Hotel');
 
@@ -151,6 +165,7 @@ export class TravelRequestFormComponent {
       .subscribe(() => this.tripForm.controls.toCity.updateValueAndValidity());
 
     // Hotels use one city field; only flights have a travel class.
+    // Switching modes also updates untouched city/date defaults so Hotel check-in starts on the trip start date.
     this.segmentForm.controls.mode.valueChanges
       .pipe(startWith(this.segmentForm.controls.mode.value), takeUntilDestroyed())
       .subscribe((mode) => {
@@ -159,6 +174,8 @@ export class TravelRequestFormComponent {
         else c.destination.enable({ emitEvent: false });
         if (mode === 'Flight') c.travelClass.enable({ emitEvent: false });
         else c.travelClass.disable({ emitEvent: false });
+
+        this.applyDefaultsForMode(mode);
         this.segmentForm.updateValueAndValidity({ emitEvent: false });
       });
 
@@ -293,6 +310,7 @@ export class TravelRequestFormComponent {
       .subscribe({
         next: (saved) => {
           this.request.set(saved);
+          this.applyDefaultsForMode(this.segmentForm.controls.mode.value);
           this.notify.info('Segment removed');
         },
         error: (err) => this.error.set(getErrorMessage(err)),
@@ -358,20 +376,78 @@ export class TravelRequestFormComponent {
     this.resetSegmentForm();
   }
 
-  // Suggests sensible defaults: the outbound trip first, then the return leg.
+  // Resets the segment form after saving/loading a draft or adding a segment.
   private resetSegmentForm(): void {
-    const r = this.request();
-    const returning = (r?.segments.length ?? 0) > 0;
-    const day = r ? dateOnly(returning ? r.endDate : r.startDate) : '';
+    const defaults = this.segmentDefaults('Flight');
 
     this.segmentForm.reset({
       mode: 'Flight',
-      origin: r ? (returning ? r.toCity : r.fromCity) : '',
-      destination: r ? (returning ? r.fromCity : r.toCity) : '',
-      departureAt: day ? `${day}T08:00` : '',
+      origin: defaults.origin,
+      destination: defaults.destination,
+      departureAt: defaults.departureAt,
       arrivalAt: '',
       travelClass: 'Economy',
       estimatedCost: null,
     });
+  }
+
+  // Updates untouched fields when switching segment types (e.g. Hotel always defaults to destination city + trip start).
+  private applyDefaultsForMode(mode: TravelMode): void {
+    if (!this.request()) return;
+
+    this.error.set(null);
+    const c = this.segmentForm.controls;
+    const defaults = this.segmentDefaults(mode);
+
+    if (!c.origin.dirty) {
+      c.origin.setValue(defaults.origin, { emitEvent: false });
+      c.origin.markAsUntouched();
+    }
+    if (!c.destination.dirty) {
+      c.destination.setValue(defaults.destination, { emitEvent: false });
+      c.destination.markAsUntouched();
+    }
+    if (!c.departureAt.dirty) {
+      c.departureAt.setValue(defaults.departureAt);
+      c.departureAt.markAsUntouched();
+    }
+    if (!c.arrivalAt.dirty) {
+      c.arrivalAt.setValue('', { emitEvent: false });
+      c.arrivalAt.markAsUntouched();
+    }
+    if (!c.estimatedCost.dirty) {
+      c.estimatedCost.markAsUntouched();
+    }
+  }
+
+  private segmentDefaults(mode: TravelMode): { origin: string; destination: string; departureAt: string } {
+    const r = this.request();
+    if (!r) return { origin: '', destination: '', departureAt: '' };
+
+    const startDay = dateOnly(r.startDate);
+    const endDay = dateOnly(r.endDate);
+
+    if (mode === 'Hotel') {
+      return {
+        origin: r.toCity,
+        destination: r.toCity,
+        departureAt: `${startDay}T14:00`,
+      };
+    }
+
+    const transitLeg = mode === 'Flight' || mode === 'Train' || mode === 'Bus';
+    const hasOutbound = r.segments.some(
+      (s) => s.mode !== 'Hotel' && s.destination.trim().toLowerCase() === r.toCity.trim().toLowerCase(),
+    );
+    const hasReturn = r.segments.some(
+      (s) => s.mode !== 'Hotel' && s.destination.trim().toLowerCase() === r.fromCity.trim().toLowerCase(),
+    );
+    const returning = transitLeg && hasOutbound && !hasReturn;
+
+    return {
+      origin: returning ? r.toCity : r.fromCity,
+      destination: returning ? r.fromCity : r.toCity,
+      departureAt: `${returning ? endDay : startDay}T08:00`,
+    };
   }
 }

@@ -40,8 +40,8 @@ namespace Wayfare.Tests
                    .ReturnsAsync(new TravelPolicy { ManagerOnlyLimit = 35000, ExecutiveApprovalAbove = 125000 });
             _policy.Setup(p => p.EvaluateTravelRequest(It.IsAny<TravelRequest>(), It.IsAny<TravelPolicy>()))
                    .Returns(new PolicyEvaluation(Array.Empty<string>()));
-            _employees.Setup(e => e.GetFirstActiveInRoleAsync(Roles.Executive, It.IsAny<CancellationToken>()))
-                      .ReturnsAsync(new Employee { Id = ExecId });
+            _employees.Setup(e => e.GetFirstActiveInRoleAsync(Roles.Admin, It.IsAny<CancellationToken>()))
+               .ReturnsAsync(new Employee { Id = ExecId });
         }
 
         // ---------- helpers ----------

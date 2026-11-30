@@ -1,8 +1,3 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
 html {
@@ -13,77 +8,116 @@ html {
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: ('IBM Plex Sans', system-ui, -apple-system, sans-serif),
+        brand-family: ('IBM Plex Sans', system-ui, -apple-system, sans-serif),
+      ),
       density: 0,
     )
   );
 }
 
-body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
-  margin: 0;
-  height: 100%;
-}
-/* You can add global styles to this file, and also import other style files */
-
-
 /* ===================== Wayfare design tokens (built on Material system tokens) ===================== */
 :root {
   --wf-primary: var(--mat-sys-primary, #2563eb);
-  --wf-primary-container: var(--mat-sys-primary-container, #dbe6ff);
-  --wf-on-primary-container: var(--mat-sys-on-primary-container, #0b2a6b);
-  --wf-surface: var(--mat-sys-surface, #ffffff);
-  --wf-surface-alt: var(--mat-sys-surface-container-low, #f5f7fb);
-  --wf-outline: var(--mat-sys-outline-variant, #d9dee8);
-  --wf-text: var(--mat-sys-on-surface, #1b1f29);
-  --wf-muted: var(--mat-sys-on-surface-variant, #5b6474);
-  --wf-danger: #b3261e;
-  --wf-radius: 16px;
-  --wf-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 28px rgba(16, 24, 40, 0.07);
-  --wf-ease: cubic-bezier(0.22, 0.8, 0.26, 1);
+  --wf-primary-container: var(--mat-sys-primary-container, #e0e7ff);
+  --wf-on-primary-container: var(--mat-sys-on-primary-container, #1e3a8a);
+  --wf-surface: #ffffff;
+  --wf-surface-alt: #f8fafc;
+  --wf-surface-subtle: #f1f5f9;
+  --wf-outline: #e2e8f0;
+  --wf-outline-strong: #cbd5e1;
+  --wf-text: #0f172a;
+  --wf-muted: #64748b;
+
+  --wf-success: #15803d;
+  --wf-success-bg: #dcfce7;
+  --wf-warn: #a16207;
+  --wf-warn-bg: #fef3c7;
+  --wf-danger: #b91c1c;
+  --wf-danger-bg: #fee2e2;
+  --wf-info: #1d4ed8;
+  --wf-info-bg: #dbeafe;
+
+  --wf-radius: 12px;
+  --wf-radius-lg: 16px;
+  --wf-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --wf-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px -4px rgba(15, 23, 42, 0.06);
+  --wf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --mat-sys-surface: var(--wf-surface);
+  --mat-sys-surface-container: var(--wf-surface);
+  --mat-sys-surface-container-low: var(--wf-surface-alt);
+  --mat-sys-outline-variant: var(--wf-outline);
+  --mat-button-filled-container-shape: 10px;
+  --mat-button-outlined-container-shape: 10px;
+  --mat-button-text-container-shape: 10px;
 }
 
-html,
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
+  color-scheme: light;
   height: 100%;
-}
-
-body {
   margin: 0;
   background: var(--wf-surface-alt);
   color: var(--wf-text);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--wf-primary) 18%, transparent);
+  color: var(--wf-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--wf-primary);
+  outline-offset: 2px;
 }
 
 /* ---------- animations ---------- */
 @keyframes wf-fade-up {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes wf-page-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes wf-shimmer {
-  0% { background-position: -200px 0; }
-  100% { background-position: calc(200px + 100%) 0; }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* Every routed page fades in. (Global on purpose: routed components are not stamped by the shell's styles.) */
+@keyframes wf-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wf-shimmer {
+  0% {
+    background-position: -240px 0;
+  }
+  100% {
+    background-position: calc(240px + 100%) 0;
+  }
+}
+
+/* Every routed page fades in cleanly without holding the user back. */
 .wf-content > :not(router-outlet) {
-  animation: wf-page-in 0.32s var(--wf-ease) both;
+  animation: wf-page-in 0.2s var(--wf-ease) both;
 }
 
 /* ---------- layout helpers ---------- */
@@ -92,35 +126,49 @@ body {
   margin: 0 auto;
   padding: 28px 24px 56px;
 }
-.muted { color: var(--wf-muted); }
+
+.muted {
+  color: var(--wf-muted);
+}
+
+.small {
+  font-size: 12px;
+}
 
 .pill {
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.3;
   background: var(--wf-primary-container);
   color: var(--wf-on-primary-container);
 }
 
 .skeleton {
   display: inline-block;
-  border-radius: 8px;
-  background: linear-gradient(90deg, rgba(120, 130, 150, 0.14) 25%, rgba(120, 130, 150, 0.26) 37%, rgba(120, 130, 150, 0.14) 63%);
-  background-size: 400px 100%;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--wf-surface-subtle) 25%,
+    #e2e8f0 37%,
+    var(--wf-surface-subtle) 63%
+  );
+  background-size: 480px 100%;
   animation: wf-shimmer 1.3s ease-in-out infinite;
 }
 
 /* ---------- snackbars (see NotifyService) ---------- */
 .mat-mdc-snack-bar-container.wf-snack-error {
-  --mat-snack-bar-container-color: #b3261e;
+  --mat-snack-bar-container-color: #991b1b;
   --mat-snack-bar-supporting-text-color: #fff;
   --mat-snack-bar-button-color: #fff;
 }
+
 .mat-mdc-snack-bar-container.wf-snack-success {
-  --mat-snack-bar-container-color: #1e6b3a;
+  --mat-snack-bar-container-color: #166534;
   --mat-snack-bar-supporting-text-color: #fff;
   --mat-snack-bar-button-color: #fff;
 }
@@ -137,12 +185,13 @@ body {
   }
 }
 
-/* ===================== shared page building blocks (9b) ===================== */
+/* ===================== shared page building blocks ===================== */
 .card {
-  padding: 22px;
+  padding: 24px;
   border: 1px solid var(--wf-outline);
-  border-radius: var(--wf-radius);
+  border-radius: var(--wf-radius-lg);
   background: var(--wf-surface);
+  box-shadow: var(--wf-shadow-sm);
 }
 
 .page-head {
@@ -150,15 +199,17 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 12px 16px;
+  margin-bottom: 24px;
 
   h2 {
     margin: 0;
-    font-size: 26px;
+    font-size: 24px;
     font-weight: 700;
-    letter-spacing: -0.3px;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
   }
+
   p {
     margin: 4px 0 0;
   }
@@ -174,29 +225,81 @@ body {
   text-decoration: none;
   background: none;
   border: 0;
-  padding: 0;
+  border-radius: 6px;
+  padding: 4px 6px 4px 2px;
+  margin-left: -2px;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
 
-  &:hover { color: var(--wf-text); }
-  mat-icon { width: 18px; height: 18px; font-size: 18px; }
+  &:hover {
+    color: var(--wf-text);
+    background: var(--wf-surface-subtle);
+  }
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
 }
 
 .notice {
   display: flex;
+  align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 12px;
-  font-size: 14px;
-  line-height: 1.45;
-  background: color-mix(in srgb, var(--wf-primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wf-primary) 22%, var(--wf-outline));
+  border-radius: var(--wf-radius);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--wf-text);
+  background: color-mix(in srgb, var(--wf-primary) 6%, var(--wf-surface));
 
-  mat-icon { flex: none; color: var(--wf-primary); }
-  ul { margin: 6px 0 0; padding-left: 18px; }
+  mat-icon {
+    flex: none;
+    margin-top: 1px;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--wf-primary);
+  }
 
-  &.warn { background: #fff3d6; color: #6b4500; mat-icon { color: #b77800; } }
-  &.danger { background: color-mix(in srgb, var(--wf-danger) 9%, transparent); color: var(--wf-danger); mat-icon { color: var(--wf-danger); } }
+  ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+
+  &.warn {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #78350f;
+
+    mat-icon {
+      color: #b45309;
+    }
+  }
+
+  &.success {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #14532d;
+
+    mat-icon {
+      color: #15803d;
+    }
+  }
+
+  &.danger {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #991b1b;
+
+    mat-icon {
+      color: #dc2626;
+    }
+  }
 }
 
 .form-error {
@@ -211,20 +314,38 @@ body {
   gap: 10px;
   padding: 56px 24px;
   text-align: center;
-  border: 1px dashed var(--wf-outline);
-  border-radius: var(--wf-radius);
+  border: 1px dashed var(--wf-outline-strong);
+  border-radius: var(--wf-radius-lg);
   background: var(--wf-surface);
 
   .state__icon {
-    width: 60px;
-    height: 60px;
+    width: 52px;
+    height: 52px;
     display: grid;
     place-items: center;
-    border-radius: 18px;
+    border-radius: 14px;
     background: var(--wf-primary-container);
     color: var(--wf-on-primary-container);
-    animation: wf-fade-up 0.45s var(--wf-ease) both;
   }
-  h3 { margin: 6px 0 0; font-size: 20px; }
-  p { margin: 0 0 6px; max-width: 420px; }
+
+  h3 {
+    margin: 6px 0 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  p {
+    margin: 0 0 8px;
+    max-width: 420px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 20px 16px 40px;
+  }
+  .card {
+    padding: 18px;
+  }
 }

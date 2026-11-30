@@ -4,8 +4,9 @@
   gap: 8px;
   margin-bottom: 20px;
 }
+
 .chip {
-  padding: 7px 16px;
+  padding: 6px 14px;
   border: 1px solid var(--wf-outline);
   border-radius: 999px;
   font: inherit;
@@ -14,25 +15,27 @@
   color: var(--wf-muted);
   background: var(--wf-surface);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    border-color: var(--wf-primary);
+    border-color: var(--wf-outline-strong);
     color: var(--wf-text);
-    transform: translateY(-1px);
+    background: var(--wf-surface-subtle);
   }
+
   &.is-active {
     border-color: var(--wf-primary);
     background: var(--wf-primary-container);
     color: var(--wf-on-primary-container);
+    font-weight: 600;
   }
 }
 
 .list {
   display: grid;
-  gap: 14px;
-  margin-bottom: 8px;
-  transition: opacity 0.2s ease;
+  gap: 12px;
+  margin-bottom: 12px;
+  transition: opacity 0.18s ease;
 
   &.is-loading {
     opacity: 0.55;
@@ -43,26 +46,22 @@
 .trip {
   display: grid;
   gap: 8px;
-  padding: 20px 22px;
+  padding: 18px 20px;
   border: 1px solid var(--wf-outline);
-  border-radius: var(--wf-radius);
+  border-radius: var(--wf-radius-lg);
   color: inherit;
   text-decoration: none;
   background: var(--wf-surface);
-  opacity: 0;
-  animation: wf-fade-up 0.45s var(--wf-ease) forwards;
-  animation-delay: calc(var(--i, 0) * 55ms);
-  transition: transform 0.2s var(--wf-ease), box-shadow 0.2s ease, border-color 0.2s ease;
+  box-shadow: var(--wf-shadow-sm);
+  transition: transform 0.18s var(--wf-ease), box-shadow 0.18s ease, border-color 0.18s ease;
 
   &:hover {
-    transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--wf-primary) 45%, var(--wf-outline));
+    transform: translateY(-2px);
+    border-color: var(--wf-outline-strong);
     box-shadow: var(--wf-shadow);
   }
 
   &--skeleton {
-    opacity: 1;
-    animation: none;
     pointer-events: none;
   }
 }
@@ -71,28 +70,51 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px 10px;
 }
+
 .trip__number {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.02em;
   color: var(--wf-muted);
+  font-variant-numeric: tabular-nums;
 }
+
 .trip__flag {
-  color: #b77800;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border: 1px solid #fde68a;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #a16207;
+  font-size: 11.5px;
+  font-weight: 600;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
 }
+
 .trip__route {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 20px;
-  letter-spacing: -0.2px;
+  gap: 8px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
 
   mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
     color: var(--wf-primary);
   }
 }
+
 .trip__purpose {
   margin: 0;
   display: -webkit-box;
@@ -100,32 +122,52 @@
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 13.5px;
 }
+
 .trip__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 22px;
+  gap: 8px 20px;
   margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--wf-surface-subtle);
   font-size: 13px;
   color: var(--wf-muted);
 
   span {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
+
   mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
   }
 }
+
 .trip__cost {
   margin-left: auto;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--wf-text);
   font-variant-numeric: tabular-nums;
+}
+
+mat-paginator {
+  border: 1px solid var(--wf-outline);
+  border-radius: var(--wf-radius);
+  background: var(--wf-surface);
+  overflow: hidden;
+}
+
+@media (max-width: 560px) {
+  .trip__cost {
+    margin-left: 0;
+    width: 100%;
+    padding-top: 4px;
+  }
 }

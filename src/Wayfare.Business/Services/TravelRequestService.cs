@@ -84,7 +84,7 @@ namespace Wayfare.Business.Services
                 Destination = dto.Destination.Trim(),
                 DepartureAt = dto.DepartureAt,
                 ArrivalAt = dto.ArrivalAt,
-                TravelClass = dto.Mode == TravelMode.Flight ? dto.TravelClass : null,
+                TravelClass = dto.Mode == TravelMode.Flight ? dto.TravelClass : null, 
                 EstimatedCost = dto.EstimatedCost
             });
             request.EstimatedCost = request.Segments.Sum(s => s.EstimatedCost);

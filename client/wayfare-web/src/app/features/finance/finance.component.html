@@ -1,0 +1,273 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h2>Finance</h2>
+      <p class="muted">Review, approve and pay employee expense claims.</p>
+    </div>
+  </header>
+
+  <mat-tab-group animationDuration="180ms">
+    <!-- ==================== REVIEW QUEUE ==================== -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <span class="tab-label">
+          Review queue
+          <span class="tab-count">{{ reviewCount() }}</span>
+        </span>
+      </ng-template>
+
+      <div class="tab-body">
+        @if (reviewFailed()) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+            <h3>Could not load the review queue</h3>
+            <p class="muted">Check your connection and try again.</p>
+            <button mat-stroked-button type="button" (click)="reviewReload$.next()">Try again</button>
+          </div>
+        } @else if (reviewLoading() && reviewClaims().length === 0) {
+          <div class="skeletons">
+            @for (n of skeletons; track n) {
+              <div class="card skel-card">
+                <span class="skeleton" style="width: 30%; height: 18px"></span>
+                <span class="skeleton" style="width: 55%; height: 20px"></span>
+                <span class="skeleton" style="width: 75%; height: 14px"></span>
+              </div>
+            }
+          </div>
+        } @else if (reviewClaims().length === 0) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>task_alt</mat-icon></span>
+            <h3>No claims waiting for review</h3>
+            <p class="muted">All submitted claims have been processed.</p>
+          </div>
+        } @else {
+          <mat-accordion multi class="accordion">
+            @for (claim of reviewClaims(); track claim.id) {
+              <mat-expansion-panel class="inbox-panel">
+                <mat-expansion-panel-header>
+                  <div class="panel-head">
+                    <div class="panel-head__main">
+                      <div class="panel-head__top">
+                        <span class="ref-num">{{ claim.claimNumber }}</span>
+                        @if (claim.travelRequestNumber) {
+                          <span class="muted small">Trip {{ claim.travelRequestNumber }}</span>
+                        }
+                        <wf-status-badge [status]="claim.status" />
+                        @if (claim.hasPolicyViolation) {
+                          <span class="pill pill--warn">Items over policy</span>
+                        }
+                      </div>
+                      <div class="panel-head__title">
+                        <strong>{{ claim.employeeName }}</strong>
+                        <span class="muted">· {{ claim.items.length }} item{{ claim.items.length === 1 ? '' : 's' }}</span>
+                      </div>
+                    </div>
+                    <div class="panel-head__end">
+                      <div class="amounts">
+                        <span class="amount">{{ claim.totalAmount | money }}</span>
+                        <span class="net" [class.net--owe]="claim.netPayable < 0">
+                          {{ netPayableLabel(claim) }}: {{ netPayableAmount(claim) | money }}
+                        </span>
+                      </div>
+                      <div class="quick-actions">
+                        <button
+                          mat-stroked-button type="button" class="reject-btn"
+                          [disabled]="decidingId() === claim.id"
+                          (click)="decide(claim, 'Rejected', $event)"
+                        >Reject</button>
+                        <button
+                          mat-flat-button type="button"
+                          [disabled]="decidingId() === claim.id"
+                          (click)="decide(claim, 'Approved', $event)"
+                        >
+                          @if (decidingId() === claim.id) {
+                            <mat-spinner diameter="16" />
+                          } @else {
+                            <span>Approve</span>
+                          }
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </mat-expansion-panel-header>
+
+                <div class="panel-body">
+                  @if (claim.hasPolicyViolation) {
+                    <div class="notice warn" role="status">
+                      <mat-icon>warning_amber</mat-icon>
+                      <span>One or more expense items exceed policy limits.</span>
+                    </div>
+                  }
+                  <dl class="facts">
+                    <div><dt>Total expenses</dt><dd>{{ claim.totalAmount | money }}</dd></div>
+                    <div><dt>Advance adjusted</dt><dd>{{ claim.advanceAdjusted | money }}</dd></div>
+                    <div><dt>{{ netPayableLabel(claim) }}</dt><dd class="strong" [class.owe]="claim.netPayable < 0">{{ netPayableAmount(claim) | money }}</dd></div>
+                  </dl>
+                  <div class="panel-grid">
+                    <div>
+                      <h4>Expense items &amp; receipts</h4>
+                      <wf-claim-items-list [claimId]="claim.id" [items]="claim.items" />
+                    </div>
+                    <div>
+                      <h4>Approval trail</h4>
+                      <wf-approval-timeline [steps]="claim.approvals" />
+                    </div>
+                  </div>
+                  <div class="panel-foot">
+                    <a mat-stroked-button [routerLink]="['/expenses', claim.id]">
+                      <mat-icon>open_in_new</mat-icon>
+                      <span>Open claim</span>
+                    </a>
+                    <div class="panel-foot__right">
+                      <button mat-stroked-button type="button" class="reject-btn"
+                        [disabled]="decidingId() === claim.id"
+                        (click)="decide(claim, 'Rejected', $event)"
+                      >Reject</button>
+                      <button mat-flat-button type="button"
+                        [disabled]="decidingId() === claim.id"
+                        (click)="decide(claim, 'Approved', $event)"
+                      >Approve</button>
+                    </div>
+                  </div>
+                </div>
+              </mat-expansion-panel>
+            }
+          </mat-accordion>
+          <mat-paginator
+            [length]="reviewCount()"
+            [pageIndex]="reviewPage()"
+            [pageSize]="reviewPageSize()"
+            [pageSizeOptions]="[5, 10, 20]"
+            (page)="onReviewPage($event)"
+            aria-label="Review queue pagination"
+          />
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ==================== READY TO PAY ==================== -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <span class="tab-label">
+          Ready to pay
+          <span class="tab-count">{{ payCount() }}</span>
+        </span>
+      </ng-template>
+
+      <div class="tab-body">
+        @if (payFailed()) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+            <h3>Could not load the payment queue</h3>
+            <p class="muted">Check your connection and try again.</p>
+            <button mat-stroked-button type="button" (click)="payReload$.next()">Try again</button>
+          </div>
+        } @else if (payLoading() && payClaims().length === 0) {
+          <div class="skeletons">
+            @for (n of skeletons; track n) {
+              <div class="card skel-card">
+                <span class="skeleton" style="width: 30%; height: 18px"></span>
+                <span class="skeleton" style="width: 55%; height: 20px"></span>
+                <span class="skeleton" style="width: 75%; height: 14px"></span>
+              </div>
+            }
+          </div>
+        } @else if (payClaims().length === 0) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>payments</mat-icon></span>
+            <h3>No claims waiting for payment</h3>
+            <p class="muted">Approved claims needing disbursement will appear here.</p>
+          </div>
+        } @else {
+          <mat-accordion multi class="accordion">
+            @for (claim of payClaims(); track claim.id) {
+              <mat-expansion-panel class="inbox-panel">
+                <mat-expansion-panel-header>
+                  <div class="panel-head">
+                    <div class="panel-head__main">
+                      <div class="panel-head__top">
+                        <span class="ref-num">{{ claim.claimNumber }}</span>
+                        @if (claim.travelRequestNumber) {
+                          <span class="muted small">Trip {{ claim.travelRequestNumber }}</span>
+                        }
+                        <wf-status-badge [status]="claim.status" />
+                        @if (claim.hasPolicyViolation) {
+                          <span class="pill pill--warn">Items over policy</span>
+                        }
+                      </div>
+                      <div class="panel-head__title">
+                        <strong>{{ claim.employeeName }}</strong>
+                        <span class="muted">· {{ claim.items.length }} item{{ claim.items.length === 1 ? '' : 's' }}</span>
+                      </div>
+                    </div>
+                    <div class="panel-head__end">
+                      <div class="amounts">
+                        <span class="amount">{{ claim.totalAmount | money }}</span>
+                        <span class="net net--prominent" [class.net--owe]="claim.netPayable < 0">
+                          {{ netPayableLabel(claim) }}: {{ netPayableAmount(claim) | money }}
+                        </span>
+                      </div>
+                      <button mat-flat-button type="button"
+                        [disabled]="payingId() === claim.id"
+                        (click)="recordPayment(claim, $event)"
+                      >
+                        @if (payingId() === claim.id) {
+                          <mat-spinner diameter="16" />
+                        } @else {
+                          <span>Record payment</span>
+                        }
+                      </button>
+                    </div>
+                  </div>
+                </mat-expansion-panel-header>
+
+                <div class="panel-body">
+                  <dl class="facts">
+                    <div><dt>Total expenses</dt><dd>{{ claim.totalAmount | money }}</dd></div>
+                    <div><dt>Advance adjusted</dt><dd>{{ claim.advanceAdjusted | money }}</dd></div>
+                    <div><dt>{{ netPayableLabel(claim) }}</dt><dd class="strong" [class.owe]="claim.netPayable < 0">{{ netPayableAmount(claim) | money }}</dd></div>
+                  </dl>
+                  <div class="panel-grid">
+                    <div>
+                      <h4>Expense items &amp; receipts</h4>
+                      <wf-claim-items-list [claimId]="claim.id" [items]="claim.items" />
+                    </div>
+                    <div>
+                      <h4>Approval trail</h4>
+                      <wf-approval-timeline [steps]="claim.approvals" />
+                    </div>
+                  </div>
+                  <div class="panel-foot">
+                    <a mat-stroked-button [routerLink]="['/expenses', claim.id]">
+                      <mat-icon>open_in_new</mat-icon>
+                      <span>Open claim</span>
+                    </a>
+                    <button mat-flat-button type="button"
+                      [disabled]="payingId() === claim.id"
+                      (click)="recordPayment(claim, $event)"
+                    >Record payment</button>
+                  </div>
+                </div>
+              </mat-expansion-panel>
+            }
+          </mat-accordion>
+          <mat-paginator
+            [length]="payCount()"
+            [pageIndex]="payPage()"
+            [pageSize]="payPageSize()"
+            [pageSizeOptions]="[5, 10, 20]"
+            (page)="onPayPage($event)"
+            aria-label="Ready to pay pagination"
+          />
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ==================== EXCHANGE RATES ==================== -->
+    <mat-tab label="Exchange rates">
+      <div class="tab-body">
+        <wf-exchange-rates />
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

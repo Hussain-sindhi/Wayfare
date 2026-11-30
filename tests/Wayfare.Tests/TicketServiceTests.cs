@@ -31,8 +31,8 @@ namespace Wayfare.Tests
                 new TicketAssignValidator(), new TicketStatusValidator(),
                 new FixedTimeProvider(Now));
 
-            _employees.Setup(e => e.GetActiveInRoleAsync(Roles.TravelDesk, It.IsAny<CancellationToken>()))
-                      .ReturnsAsync(new List<Employee> { new() { Id = DeskId, FullName = "Tara", Email = "traveldesk@wayfare.local" } });
+            _employees.Setup(e => e.GetActiveInRoleAsync(Roles.Admin, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Employee> { new() { Id = DeskId, FullName = "Tara", Email = "traveldesk@wayfare.local" } });
         }
 
         private SupportTicket Ticket(TicketStatus status = TicketStatus.Open)

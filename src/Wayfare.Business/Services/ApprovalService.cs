@@ -100,14 +100,14 @@ namespace Wayfare.Business.Services
                     chain.Add((headId, ApproverRole.DepartmentHead));
             }
 
-            // Tier 3: executive, resolved by role
+            // Tier 3: the final approver is an Admin, resolved by role
             if (request.EstimatedCost > policy.ExecutiveApprovalAbove)
             {
-                var executive = await employees.GetFirstActiveInRoleAsync(Roles.Executive, ct)
+                var finalApprover = await employees.GetFirstActiveInRoleAsync(Roles.Admin, ct)
                     ?? throw new BusinessRuleException(
-                        "This request needs executive approval, but no active executive exists.");
-                if (CanAdd(executive.Id))
-                    chain.Add((executive.Id, ApproverRole.Executive));
+                        "This request needs final approval, but no active admin exists.");
+                if (CanAdd(finalApprover.Id))
+                    chain.Add((finalApprover.Id, ApproverRole.Executive));
             }
 
             return chain;

@@ -40,24 +40,24 @@ export interface ConfirmData {
     </div>
   `,
   styles: `
-    .confirm { padding: 12px 8px 4px; }
+    .confirm { padding: 8px 6px 4px; }
     .confirm__icon {
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       display: grid;
       place-items: center;
-      margin: 8px 0 0 24px;
-      border-radius: 14px;
+      margin: 12px 0 0 24px;
+      border-radius: 12px;
       background: var(--wf-primary-container);
       color: var(--wf-on-primary-container);
-      animation: wf-fade-up 0.3s var(--wf-ease) both;
     }
-    .confirm__icon.danger { background: color-mix(in srgb, var(--wf-danger) 12%, transparent); color: var(--wf-danger); }
-    p { margin: 0; color: var(--wf-muted); line-height: 1.5; }
+    .confirm__icon.danger { background: var(--wf-danger-bg); color: var(--wf-danger); }
+    p { margin: 0; color: var(--wf-muted); line-height: 1.55; }
+    .confirm__ok { border-radius: 10px; }
     .danger-btn {
-      --mat-button-filled-container-color: #b3261e;
+      --mat-button-filled-container-color: var(--wf-danger);
       --mat-button-filled-label-text-color: #fff;
-      --mdc-filled-button-container-color: #b3261e;
+      --mdc-filled-button-container-color: var(--wf-danger);
       --mdc-filled-button-label-text-color: #fff;
     }
   `,

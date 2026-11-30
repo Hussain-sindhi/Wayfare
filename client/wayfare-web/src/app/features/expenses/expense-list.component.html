@@ -1,0 +1,172 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h2>Expenses</h2>
+      <p class="muted">Create expense claims for approved trips, attach receipts, and track reimbursement.</p>
+    </div>
+
+    <button mat-flat-button type="button" (click)="togglePicker()">
+      <mat-icon>{{ pickerOpen() ? 'close' : 'add' }}</mat-icon>
+      <span>{{ pickerOpen() ? 'Close' : 'Start a claim' }}</span>
+    </button>
+  </header>
+
+  @if (pickerOpen()) {
+    <section class="card picker" aria-label="Start a claim from an approved trip">
+      <div class="picker__head">
+        <div>
+          <h3>Start a new expense claim</h3>
+          <p class="muted small">Choose an approved trip that does not already have an active claim.</p>
+        </div>
+      </div>
+
+      @if (prefillNote(); as note) {
+        <div class="notice warn">
+          <mat-icon>info</mat-icon>
+          <div class="picker__note">
+            <span>{{ note.text }}</span>
+            @if (note.claimId) {
+              <a [routerLink]="['/expenses', note.claimId]">Open existing claim</a>
+            }
+          </div>
+        </div>
+      }
+
+      @if (loadingEligible()) {
+        <div class="picker__skeleton">
+          <span class="skeleton" style="width: 100%; height: 52px"></span>
+        </div>
+      } @else if (eligibleError()) {
+        <div class="notice danger" role="alert">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ eligibleError() }}</span>
+        </div>
+      } @else if (!hasEligibleTrips()) {
+        <div class="notice">
+          <mat-icon>luggage</mat-icon>
+          <div>
+            <strong>No eligible trips available.</strong>
+            Only approved, itinerary-recorded, or completed trips without an active claim can be selected.
+            <a routerLink="/travel-requests">View my trips</a>
+          </div>
+        </div>
+      } @else {
+        <div class="picker__row">
+          <mat-form-field appearance="outline" class="picker__select">
+            <mat-label>Approved trip</mat-label>
+            <mat-select [ngModel]="selectedTripId()" (ngModelChange)="selectedTripId.set($event)">
+              @for (trip of claimableTrips(); track trip.id) {
+                <mat-option [value]="trip.id">
+                  {{ trip.requestNumber }} · {{ trip.fromCity }} → {{ trip.toCity }}
+                  ({{ trip.startDate | date: 'd MMM' }} – {{ trip.endDate | date: 'd MMM y' }})
+                  · Advance {{ trip.advanceRequested | money: trip.currency }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <button
+            mat-flat-button
+            type="button"
+            class="picker__go"
+            [disabled]="!selectedTripId() || creating()"
+            (click)="startClaim()"
+          >
+            @if (creating()) {
+              <mat-spinner diameter="18" />
+            } @else {
+              <span>Create draft claim</span>
+            }
+            @if (!creating()) {
+              <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            }
+          </button>
+        </div>
+      }
+    </section>
+  }
+
+  <div class="filters" role="group" aria-label="Filter claims by status">
+    @for (f of filters; track f ?? 'all') {
+      <button type="button" class="chip" [class.is-active]="status() === f" (click)="setFilter(f)">
+        {{ f ? humanize(f) : 'All' }}
+      </button>
+    }
+  </div>
+
+  @if (failed()) {
+    <div class="state">
+      <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+      <h3>Could not load expense claims</h3>
+      <p class="muted">Check your connection and try again.</p>
+      <button mat-stroked-button type="button" (click)="retry()">Try again</button>
+    </div>
+  } @else if (result(); as res) {
+    @if (res.items.length === 0) {
+      <div class="state">
+        <span class="state__icon"><mat-icon>receipt_long</mat-icon></span>
+        @if (status()) {
+          <h3>No {{ humanize(status()) }} claims</h3>
+          <p class="muted">Try another filter.</p>
+        } @else {
+          <h3>No expense claims yet</h3>
+          <p class="muted">Start a claim from any approved trip to record your expenses and receipts.</p>
+          <button mat-flat-button type="button" (click)="openPicker(null)">
+            <mat-icon>add</mat-icon>
+            <span>Start a claim</span>
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="list" [class.is-loading]="loading()">
+        @for (c of res.items; track c.id) {
+          <a class="claim" [routerLink]="['/expenses', c.id]">
+            <div class="claim__top">
+              <span class="claim__number">{{ c.claimNumber }}</span>
+              <wf-status-badge [status]="c.status" />
+              @if (c.hasPolicyViolation) {
+                <span class="claim__flag" matTooltip="One or more items break policy">
+                  <mat-icon>warning_amber</mat-icon>
+                  Policy flag
+                </span>
+              }
+            </div>
+
+            <div class="claim__trip">
+              <strong>{{ c.travelRequestNumber ?? ('Trip #' + c.travelRequestId) }}</strong>
+              <span class="muted">· {{ c.items.length }} item{{ c.items.length === 1 ? '' : 's' }}</span>
+            </div>
+
+            <div class="claim__meta">
+              <span><mat-icon>schedule</mat-icon> Created {{ c.createdAt | utc | date: 'd MMM y' }}</span>
+              <span><mat-icon>account_balance_wallet</mat-icon> Advance {{ c.advanceAdjusted | money: 'INR' }}</span>
+              <span class="claim__totals">
+                <span class="muted">Total {{ c.totalAmount | money: 'INR' }}</span>
+                <strong class="claim__net">Net {{ c.netPayable | money: 'INR' }}</strong>
+              </span>
+            </div>
+          </a>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="res.totalCount"
+        [pageSize]="pageSize()"
+        [pageIndex]="page()"
+        [pageSizeOptions]="[5, 10, 20]"
+        (page)="onPage($event)"
+        aria-label="Select page of expense claims"
+      />
+    }
+  } @else {
+    <div class="list">
+      @for (n of skeletons; track n) {
+        <div class="claim claim--skeleton">
+          <span class="skeleton" style="width: 36%; height: 18px"></span>
+          <span class="skeleton" style="width: 55%; height: 22px"></span>
+          <span class="skeleton" style="width: 85%; height: 14px"></span>
+        </div>
+      }
+    </div>
+  }
+</div>

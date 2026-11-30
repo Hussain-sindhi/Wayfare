@@ -17,10 +17,7 @@ import { AuthService } from '../../core/auth.service';
 const DEMO_ACCOUNTS = [
   { email: 'employee@wayfare.local', label: 'Employee' },
   { email: 'manager@wayfare.local', label: 'Manager' },
-  { email: 'depthead@wayfare.local', label: 'Dept head' },
   { email: 'finance@wayfare.local', label: 'Finance' },
-  { email: 'traveldesk@wayfare.local', label: 'Travel desk' },
-  { email: 'exec@wayfare.local', label: 'Executive' },
   { email: 'admin@wayfare.local', label: 'Admin' },
 ];
 

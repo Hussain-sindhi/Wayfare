@@ -1,0 +1,323 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h2>Travel desk</h2>
+      <p class="muted">Record booking references and complete approved itineraries.</p>
+    </div>
+  </header>
+
+  @if (actionError()) {
+    <div class="notice danger err-banner" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ actionError() }}</span>
+    </div>
+  }
+
+  <mat-tab-group animationDuration="180ms">
+    <!-- ==================== TO BOOK (Approved) ==================== -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <span class="tab-label">
+          To book
+          <span class="tab-count">{{ toBook().result?.totalCount ?? 0 }}</span>
+        </span>
+      </ng-template>
+
+      <div class="tab-body">
+        @if (toBook().failed) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+            <h3>Could not load trips to book</h3>
+            <p class="muted">Check your connection and try again.</p>
+            <button mat-stroked-button type="button" (click)="reloadToBook$.next()">Try again</button>
+          </div>
+        } @else if (toBook().loading && !toBook().result) {
+          <div class="skeletons">
+            @for (n of skeletons; track n) {
+              <div class="card skel-card">
+                <span class="skeleton" style="width: 30%; height: 18px"></span>
+                <span class="skeleton" style="width: 60%; height: 20px"></span>
+                <span class="skeleton" style="width: 80%; height: 14px"></span>
+              </div>
+            }
+          </div>
+        } @else if ((toBook().result?.items?.length ?? 0) === 0) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>travel_explore</mat-icon></span>
+            <h3>No trips waiting to be booked</h3>
+            <p class="muted">Approved trips needing bookings will appear here.</p>
+          </div>
+        } @else {
+          <mat-accordion multi class="accordion">
+            @for (req of toBook().result!.items; track req.id) {
+              <mat-expansion-panel class="desk-panel" [expanded]="true">
+                <mat-expansion-panel-header>
+                  <div class="panel-head">
+                    <div class="panel-head__main">
+                      <div class="panel-head__top">
+                        <span class="ref-num">{{ req.requestNumber }}</span>
+                        <wf-status-badge [status]="req.status" />
+                        <span class="pill" [class.pill--warn]="isUrgent(req.startDate)">
+                          {{ urgencyLabel(req.startDate) }}
+                        </span>
+                      </div>
+                      <div class="panel-head__title">
+                        <strong>{{ req.employeeName ?? 'Employee' }}</strong>
+                        <span class="muted">· {{ req.fromCity }} → {{ req.toCity }}</span>
+                        <span class="muted">({{ req.startDate | date: 'd MMM' }} – {{ req.endDate | date: 'd MMM y' }})</span>
+                      </div>
+                    </div>
+                    <div class="panel-head__end">
+                      <span class="amount">{{ req.estimatedCost | money: req.currency }}</span>
+                      <button
+                        mat-flat-button
+                        type="button"
+                        [disabled]="!allSegmentsBooked(req) || busyRequestId() === req.id"
+                        [matTooltip]="allSegmentsBooked(req) ? '' : 'Save a booking reference for every segment first'"
+                        (click)="markRecorded(req, $event)"
+                      >
+                        @if (busyRequestId() === req.id) {
+                          <mat-spinner diameter="16" />
+                        } @else {
+                          <span>Mark itinerary recorded</span>
+                        }
+                      </button>
+                    </div>
+                  </div>
+                </mat-expansion-panel-header>
+
+                <div class="panel-body">
+                  <wf-booking-segments
+                    [segments]="req.segments"
+                    [currency]="req.currency"
+                    [editable]="true"
+                    [busy]="busyRequestId() === req.id"
+                    [savingSegmentId]="savingSegmentId()"
+                    (saveBooking)="onSaveBooking(req, $event)"
+                  />
+
+                  <div class="panel-foot">
+                    <a mat-stroked-button [routerLink]="['/travel-requests', req.id]">
+                      <mat-icon>open_in_new</mat-icon>
+                      <span>Open trip</span>
+                    </a>
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="!allSegmentsBooked(req) || busyRequestId() === req.id"
+                      (click)="markRecorded(req, $event)"
+                    >
+                      Mark itinerary recorded
+                    </button>
+                  </div>
+                </div>
+              </mat-expansion-panel>
+            }
+          </mat-accordion>
+          <mat-paginator
+            [length]="toBook().result!.totalCount"
+            [pageIndex]="toBook().page"
+            [pageSize]="toBook().pageSize"
+            [pageSizeOptions]="[5, 10, 20]"
+            (page)="onPage('Approved', $event)"
+            aria-label="To book pagination"
+          />
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ==================== BOOKED (ItineraryRecorded) ==================== -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <span class="tab-label">
+          Booked
+          <span class="tab-count">{{ booked().result?.totalCount ?? 0 }}</span>
+        </span>
+      </ng-template>
+
+      <div class="tab-body">
+        @if (booked().failed) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+            <h3>Could not load booked trips</h3>
+            <p class="muted">Check your connection and try again.</p>
+            <button mat-stroked-button type="button" (click)="reloadBooked$.next()">Try again</button>
+          </div>
+        } @else if (booked().loading && !booked().result) {
+          <div class="skeletons">
+            @for (n of skeletons; track n) {
+              <div class="card skel-card">
+                <span class="skeleton" style="width: 30%; height: 18px"></span>
+                <span class="skeleton" style="width: 60%; height: 20px"></span>
+                <span class="skeleton" style="width: 80%; height: 14px"></span>
+              </div>
+            }
+          </div>
+        } @else if ((booked().result?.items?.length ?? 0) === 0) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>event_available</mat-icon></span>
+            <h3>No booked trips</h3>
+            <p class="muted">Trips with recorded itineraries awaiting completion will appear here.</p>
+          </div>
+        } @else {
+          <mat-accordion multi class="accordion">
+            @for (req of booked().result!.items; track req.id) {
+              <mat-expansion-panel class="desk-panel">
+                <mat-expansion-panel-header>
+                  <div class="panel-head">
+                    <div class="panel-head__main">
+                      <div class="panel-head__top">
+                        <span class="ref-num">{{ req.requestNumber }}</span>
+                        <wf-status-badge [status]="req.status" />
+                        <span class="pill" [class.pill--warn]="isUrgent(req.startDate)">
+                          {{ urgencyLabel(req.startDate) }}
+                        </span>
+                      </div>
+                      <div class="panel-head__title">
+                        <strong>{{ req.employeeName ?? 'Employee' }}</strong>
+                        <span class="muted">· {{ req.fromCity }} → {{ req.toCity }}</span>
+                        <span class="muted">({{ req.startDate | date: 'd MMM' }} – {{ req.endDate | date: 'd MMM y' }})</span>
+                      </div>
+                    </div>
+                    <div class="panel-head__end">
+                      <span class="amount">{{ req.estimatedCost | money: req.currency }}</span>
+                      <span [matTooltip]="isTripEnded(req.endDate) ? '' : 'Trip ends on ' + (req.endDate | date: 'd MMM y')">
+                        <button
+                          mat-flat-button
+                          type="button"
+                          [disabled]="!isTripEnded(req.endDate) || busyRequestId() === req.id"
+                          (click)="markCompleted(req, $event)"
+                        >
+                          @if (busyRequestId() === req.id) {
+                            <mat-spinner diameter="16" />
+                          } @else {
+                            <span>Mark completed</span>
+                          }
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                </mat-expansion-panel-header>
+
+                <div class="panel-body">
+                  <wf-booking-segments
+                    [segments]="req.segments"
+                    [currency]="req.currency"
+                    [editable]="true"
+                    [busy]="busyRequestId() === req.id"
+                    [savingSegmentId]="savingSegmentId()"
+                    (saveBooking)="onSaveBooking(req, $event)"
+                  />
+
+                  <div class="panel-foot">
+                    <a mat-stroked-button [routerLink]="['/travel-requests', req.id]">
+                      <mat-icon>open_in_new</mat-icon>
+                      <span>Open trip</span>
+                    </a>
+                    <span [matTooltip]="isTripEnded(req.endDate) ? '' : 'Trip ends on ' + (req.endDate | date: 'd MMM y')">
+                      <button
+                        mat-flat-button
+                        type="button"
+                        [disabled]="!isTripEnded(req.endDate) || busyRequestId() === req.id"
+                        (click)="markCompleted(req, $event)"
+                      >
+                        Mark completed
+                      </button>
+                    </span>
+                  </div>
+                </div>
+              </mat-expansion-panel>
+            }
+          </mat-accordion>
+          <mat-paginator
+            [length]="booked().result!.totalCount"
+            [pageIndex]="booked().page"
+            [pageSize]="booked().pageSize"
+            [pageSizeOptions]="[5, 10, 20]"
+            (page)="onPage('ItineraryRecorded', $event)"
+            aria-label="Booked pagination"
+          />
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ==================== COMPLETED ==================== -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <span class="tab-label">
+          Completed
+          <span class="tab-count">{{ completed().result?.totalCount ?? 0 }}</span>
+        </span>
+      </ng-template>
+
+      <div class="tab-body">
+        @if (completed().failed) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+            <h3>Could not load completed trips</h3>
+            <p class="muted">Check your connection and try again.</p>
+            <button mat-stroked-button type="button" (click)="reloadCompleted$.next()">Try again</button>
+          </div>
+        } @else if (completed().loading && !completed().result) {
+          <div class="skeletons">
+            @for (n of skeletons; track n) {
+              <div class="card skel-card">
+                <span class="skeleton" style="width: 30%; height: 18px"></span>
+                <span class="skeleton" style="width: 60%; height: 20px"></span>
+              </div>
+            }
+          </div>
+        } @else if ((completed().result?.items?.length ?? 0) === 0) {
+          <div class="state">
+            <span class="state__icon"><mat-icon>done_all</mat-icon></span>
+            <h3>No completed trips yet</h3>
+            <p class="muted">Completed trips will appear here.</p>
+          </div>
+        } @else {
+          <mat-accordion multi class="accordion">
+            @for (req of completed().result!.items; track req.id) {
+              <mat-expansion-panel class="desk-panel">
+                <mat-expansion-panel-header>
+                  <div class="panel-head">
+                    <div class="panel-head__main">
+                      <div class="panel-head__top">
+                        <span class="ref-num">{{ req.requestNumber }}</span>
+                        <wf-status-badge [status]="req.status" />
+                      </div>
+                      <div class="panel-head__title">
+                        <strong>{{ req.employeeName ?? 'Employee' }}</strong>
+                        <span class="muted">· {{ req.fromCity }} → {{ req.toCity }}</span>
+                        <span class="muted">({{ req.startDate | date: 'd MMM' }} – {{ req.endDate | date: 'd MMM y' }})</span>
+                      </div>
+                    </div>
+                    <div class="panel-head__end">
+                      <span class="amount">{{ req.estimatedCost | money: req.currency }}</span>
+                    </div>
+                  </div>
+                </mat-expansion-panel-header>
+
+                <div class="panel-body">
+                  <wf-booking-segments [segments]="req.segments" [currency]="req.currency" [editable]="false" />
+                  <div class="panel-foot">
+                    <a mat-stroked-button [routerLink]="['/travel-requests', req.id]">
+                      <mat-icon>open_in_new</mat-icon>
+                      <span>Open trip</span>
+                    </a>
+                  </div>
+                </div>
+              </mat-expansion-panel>
+            }
+          </mat-accordion>
+          <mat-paginator
+            [length]="completed().result!.totalCount"
+            [pageIndex]="completed().page"
+            [pageSize]="completed().pageSize"
+            [pageSizeOptions]="[5, 10, 20]"
+            (page)="onPage('Completed', $event)"
+            aria-label="Completed pagination"
+          />
+        }
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

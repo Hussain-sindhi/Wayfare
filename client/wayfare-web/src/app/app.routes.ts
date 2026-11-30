@@ -37,30 +37,30 @@ export const routes: Routes = [
       {
         path: 'approvals',
         canActivate: [roleGuard],
-        data: { title: 'Approvals', roles: Access.approvals, blurb: 'Review and decide on trips and expense claims.' },
-        loadComponent: comingSoon,
+        data: { title: 'Approvals', roles: Access.approvals },
+        loadComponent: () =>
+          import('./features/approvals/approvals-inbox.component').then((m) => m.ApprovalsInboxComponent),
       },
       {
         path: 'expenses',
-        data: { title: 'Expenses', blurb: 'Claim expenses with receipts and track reimbursement.' },
-        loadComponent: comingSoon,
+        loadChildren: () => import('./features/expenses/expenses.routes').then((m) => m.EXPENSE_ROUTES),
       },
       {
         path: 'finance',
         canActivate: [roleGuard],
-        data: { title: 'Finance', roles: Access.finance, blurb: 'Review, approve and pay expense claims.' },
-        loadComponent: comingSoon,
+        data: { title: 'Finance', roles: Access.finance },
+        loadChildren: () => import('./features/finance/finance.routes').then((m) => m.FINANCE_ROUTES),
       },
       {
         path: 'travel-desk',
         canActivate: [roleGuard],
-        data: { title: 'Travel desk', roles: Access.travelDesk, blurb: 'Record bookings for approved trips.' },
-        loadComponent: comingSoon,
+        data: { title: 'Travel desk', roles: Access.travelDesk },
+        loadChildren: () => import('./features/travel-desk/travel-desk.routes').then((m) => m.TRAVEL_DESK_ROUTES),
       },
       {
         path: 'support',
-        data: { title: 'Support', blurb: 'Raise and follow travel support tickets.' },
-        loadComponent: comingSoon,
+        data: { title: 'Support' },
+        loadChildren: () => import('./features/support/support.routes').then((m) => m.SUPPORT_ROUTES),
       },
       {
         path: 'reports',

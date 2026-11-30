@@ -23,8 +23,8 @@ const ICONS: Record<ApprovalDecision, string> = {
       <p class="muted none">The approval chain is created when the request is submitted.</p>
     } @else {
       <ol class="tl">
-        @for (s of sorted(); track s.id; let i = $index) {
-          <li class="tl__item" [class]="'tl__item tone-' + s.decision.toLowerCase()" [class.is-current]="s.id === currentId()" [style.--i]="i">
+        @for (s of sorted(); track s.id) {
+          <li class="tl__item" [class]="'tl__item tone-' + s.decision.toLowerCase()" [class.is-current]="s.id === currentId()">
             <span class="tl__marker"><mat-icon>{{ icon(s.decision) }}</mat-icon></span>
 
             <div class="tl__body">
@@ -38,7 +38,7 @@ const ICONS: Record<ApprovalDecision, string> = {
               @if (s.decidedAt) {
                 <span class="muted small">Decided {{ s.decidedAt | utc | date: 'd MMM y, HH:mm' }}</span>
               } @else if (s.dueAt && s.decision === 'Pending') {
-                <span class="small">Waiting · due {{ s.dueAt | utc | date: 'd MMM y, HH:mm' }}</span>
+                <span class="small tl__due">Waiting · due {{ s.dueAt | utc | date: 'd MMM y, HH:mm' }}</span>
               } @else if (s.decision === 'Pending') {
                 <span class="muted small">Starts after the previous step</span>
               }
@@ -53,16 +53,13 @@ const ICONS: Record<ApprovalDecision, string> = {
     }
   `,
   styles: `
-    .none { margin: 0; }
+    .none { margin: 0; font-size: 13.5px; }
     .tl { margin: 0; padding: 0; list-style: none; }
     .tl__item {
       position: relative;
       display: flex;
       gap: 14px;
-      padding-bottom: 22px;
-      opacity: 0;
-      animation: wf-fade-up 0.45s var(--wf-ease) forwards;
-      animation-delay: calc(var(--i, 0) * 90ms);
+      padding-bottom: 20px;
     }
     .tl__item:last-child { padding-bottom: 0; }
     .tl__item::before {
@@ -85,32 +82,32 @@ const ICONS: Record<ApprovalDecision, string> = {
       display: grid;
       place-items: center;
       border-radius: 50%;
-      background: #eef0f4;
-      color: #667085;
+      background: var(--wf-surface-subtle);
+      color: var(--wf-muted);
     }
-    .tl__marker mat-icon { font-size: 20px; width: 20px; height: 20px; }
-    .tone-approved .tl__marker { background: #e3f4ea; color: #1e6b3a; }
-    .tone-rejected .tl__marker { background: #fde7e5; color: #b3261e; }
-    .tone-pending .tl__marker { background: #fff3d6; color: #8a5a00; }
-    .tone-approved::before { background: #9fd3b2; }
+    .tl__marker mat-icon { font-size: 19px; width: 19px; height: 19px; }
+    .tone-approved .tl__marker { background: var(--wf-success-bg); color: var(--wf-success); }
+    .tone-rejected .tl__marker { background: var(--wf-danger-bg); color: var(--wf-danger); }
+    .tone-pending .tl__marker { background: var(--wf-warn-bg); color: var(--wf-warn); }
+    .tone-approved::before { background: #86efac; }
 
-    .is-current .tl__marker { animation: pulse 1.8s ease-in-out infinite; }
+    .is-current .tl__marker { animation: pulse 2s ease-in-out infinite; }
     @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(183, 120, 0, 0.35); }
-      50% { box-shadow: 0 0 0 8px rgba(183, 120, 0, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(161, 98, 7, 0.28); }
+      50% { box-shadow: 0 0 0 6px rgba(161, 98, 7, 0); }
     }
 
     .tl__body { display: grid; gap: 3px; min-width: 0; font-size: 14px; }
-    .tl__top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .small { font-size: 12px; }
+    .tl__top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .tl__due { color: var(--wf-warn); font-weight: 500; }
     .tl__comment {
       margin: 6px 0 0;
       padding: 8px 12px;
-      border-left: 3px solid var(--wf-outline);
-      border-radius: 0 8px 8px 0;
+      border: 1px solid var(--wf-outline);
+      border-radius: 8px;
       background: var(--wf-surface-alt);
       font-size: 13px;
-      font-style: italic;
+      color: var(--wf-text);
     }
   `,
 })

@@ -1,0 +1,276 @@
+<div class="page">
+  <button type="button" class="back-link" (click)="back()"><mat-icon>arrow_back</mat-icon> Back</button>
+
+  @if (loading()) {
+    <div class="card loading">
+      <span class="skeleton" style="width: 35%; height: 26px"></span>
+      <span class="skeleton" style="width: 55%; height: 18px"></span>
+      <span class="skeleton" style="width: 100%; height: 90px"></span>
+    </div>
+  } @else if (claim(); as c) {
+    <header class="head">
+      <div class="head__title">
+        <div class="head__top">
+          <h2>{{ c.claimNumber }}</h2>
+          <wf-status-badge [status]="c.status" />
+        </div>
+        <p class="head__sub">
+          Trip
+          <a [routerLink]="['/travel-requests', c.travelRequestId]">
+            {{ c.travelRequestNumber ?? ('#' + c.travelRequestId) }}
+          </a>
+          @if (trip(); as t) {
+            <span class="muted"> · {{ t.fromCity }} → {{ t.toCity }} ({{ t.startDate | date: 'd MMM' }} – {{ t.endDate | date: 'd MMM y' }})</span>
+          }
+        </p>
+        @if (!isOwner() && c.employeeName) {
+          <p class="muted">Submitted by {{ c.employeeName }}</p>
+        }
+      </div>
+
+      <div class="head__actions">
+        @if (canEdit()) {
+          <button mat-flat-button type="button" [disabled]="busy() || !canSubmit()" (click)="submit()">
+            @if (busy()) {
+              <mat-spinner diameter="20" />
+            } @else {
+              <span>Submit claim</span>
+            }
+            @if (!busy()) {
+              <mat-icon>send</mat-icon>
+            }
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (c.status === 'Paid' && c.paymentReference) {
+      <div class="notice success spaced" role="status">
+        <mat-icon>paid</mat-icon>
+        <span>
+          Paid on {{ c.paidAt | utc | date: 'd MMM y, HH:mm' }} · Reference: <strong>{{ c.paymentReference }}</strong>
+        </span>
+      </div>
+    }
+
+    @if (c.status === 'Rejected' && isOwner()) {
+      <div class="notice danger spaced" role="status">
+        <mat-icon>cancel</mat-icon>
+        <div>
+          <strong>This claim was rejected.</strong>
+          You can review the approval notes and
+          <a routerLink="/expenses" [queryParams]="{ tripId: c.travelRequestId }">start a new claim</a>
+          for this trip.
+        </div>
+      </div>
+    }
+
+    @if (canEdit() && c.items.length === 0) {
+      <div class="notice spaced">
+        <mat-icon>info</mat-icon>
+        <span>Add at least one expense item below before submitting this claim.</span>
+      </div>
+    }
+
+    @if (canEdit() && missingReceiptItems().length > 0) {
+      <div class="notice warn spaced" role="alert">
+        <mat-icon>receipt</mat-icon>
+        <div>
+          <strong>Receipt missing for {{ missingReceiptItems().length }} item(s) above ₹500</strong>
+          <p class="notice__text">
+            Receipts can only be attached when creating an expense item. Remove each highlighted item missing its receipt and add it again with a PDF, JPG, or PNG receipt.
+          </p>
+        </div>
+      </div>
+    }
+
+    @if (c.hasPolicyViolation) {
+      <div class="notice warn spaced" role="status">
+        <mat-icon>warning_amber</mat-icon>
+        <div>
+          <strong>Policy violations flagged</strong>
+          <p class="notice__text">
+            One or more items exceed your grade policy limits. Department head approval is required before Finance review.
+          </p>
+        </div>
+      </div>
+    }
+
+    <div class="layout">
+      <div class="col">
+        <section class="card">
+          <h3>Claim summary</h3>
+          <dl class="summary">
+            <div><dt>Total expenses</dt><dd>{{ c.totalAmount | money: 'INR' }}</dd></div>
+            <div><dt>Advance adjusted</dt><dd>{{ c.advanceAdjusted | money: 'INR' }}</dd></div>
+            <div>
+              <dt>{{ c.netPayable < 0 ? 'Balance to refund' : 'Net payable' }}</dt>
+              <dd class="strong">{{ (c.netPayable < 0 ? -c.netPayable : c.netPayable) | money: 'INR' }}</dd>
+            </div>
+            <div><dt>Expense items</dt><dd>{{ c.items.length }}</dd></div>
+            <div><dt>Created</dt><dd>{{ c.createdAt | utc | date: 'd MMM y, HH:mm' }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="card">
+          <h3>Expense items</h3>
+          <wf-claim-items-list
+            [claimId]="c.id"
+            [items]="c.items"
+            [removable]="canEdit()"
+            [busy]="busy() || addingItem()"
+            (remove)="removeItem($event)"
+          />
+        </section>
+
+        @if (canEdit()) {
+          <form class="card add" [formGroup]="itemForm" (ngSubmit)="addItem()" novalidate>
+            <div class="add__head">
+              <h3>Add expense item</h3>
+              <span class="muted small">Receipts required above ₹500</span>
+            </div>
+
+            <div class="grid-2">
+              <mat-form-field appearance="outline">
+                <mat-label>Category</mat-label>
+                <mat-select formControlName="category">
+                  @for (cat of categories; track cat.value) {
+                    <mat-option [value]="cat.value">{{ cat.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Expense date</mat-label>
+                <input
+                  matInput
+                  [matDatepicker]="expensePicker"
+                  [min]="minExpenseDate()"
+                  [max]="today"
+                  formControlName="expenseDate"
+                />
+                <mat-datepicker-toggle matIconSuffix [for]="expensePicker" />
+                <mat-datepicker #expensePicker />
+                <mat-hint>Not in the future · up to 30 days before trip start</mat-hint>
+                @if (itemForm.controls.expenseDate.hasError('required')) {
+                  <mat-error>Expense date is required</mat-error>
+                } @else if (itemForm.controls.expenseDate.hasError('matDatepickerMax')) {
+                  <mat-error>Cannot be in the future</mat-error>
+                } @else if (itemForm.controls.expenseDate.hasError('matDatepickerMin')) {
+                  <mat-error>Too early for this trip</mat-error>
+                } @else if (itemForm.controls.expenseDate.hasError('matDatepickerParse')) {
+                  <mat-error>Enter a valid date</mat-error>
+                }
+              </mat-form-field>
+            </div>
+
+            <div class="grid-2">
+              <mat-form-field appearance="outline">
+                <mat-label>Currency</mat-label>
+                <mat-select formControlName="currency">
+                  @for (opt of currencyOptions(); track opt.currency) {
+                    <mat-option [value]="opt.currency">
+                      {{ opt.currency }}
+                      @if (opt.currency === 'INR') {
+                        (Base currency)
+                      } @else {
+                        (1 {{ opt.currency }} = ₹{{ opt.rateToBase }})
+                      }
+                    </mat-option>
+                  }
+                </mat-select>
+                @if (ratesFailed()) {
+                  <mat-hint>Could not load foreign exchange rates; showing INR only.</mat-hint>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Amount</mat-label>
+                <span matTextPrefix>{{ selectedCurrency() }}&nbsp;</span>
+                <input matInput type="number" step="0.01" min="0.01" formControlName="amount" />
+                @if (itemForm.controls.amount.hasError('required')) {
+                  <mat-error>Amount is required</mat-error>
+                } @else if (itemForm.controls.amount.hasError('min')) {
+                  <mat-error>Must be greater than 0</mat-error>
+                } @else if (itemForm.controls.amount.hasError('max')) {
+                  <mat-error>Must be below 10,000,000</mat-error>
+                } @else if (itemForm.controls.amount.hasError('decimals')) {
+                  <mat-error>Use at most 2 decimal places</mat-error>
+                }
+              </mat-form-field>
+            </div>
+
+            @if (selectedCurrency() !== 'INR' && previewInr() !== null) {
+              <div class="conversion" aria-live="polite">
+                <mat-icon>currency_exchange</mat-icon>
+                <span>
+                  Estimated INR: <strong>{{ previewInr() | money: 'INR' }}</strong>
+                  <span class="muted"> · 1 {{ selectedCurrency() }} = ₹{{ selectedRate() }} (server applies active rate)</span>
+                </span>
+              </div>
+            }
+
+            <div class="grid-2">
+              <mat-form-field appearance="outline">
+                <mat-label>Vendor (optional)</mat-label>
+                <input matInput formControlName="vendor" maxlength="150" autocomplete="off" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Description (optional)</mat-label>
+                <input matInput formControlName="description" maxlength="500" autocomplete="off" />
+              </mat-form-field>
+            </div>
+
+            <div class="receipt-wrap">
+              <wf-receipt-drop
+                [file]="receiptFile()"
+                [required]="needsReceipt()"
+                [disabled]="addingItem()"
+                (fileChange)="receiptFile.set($event)"
+                (invalid)="receiptAttempted.set(false)"
+              />
+              @if (receiptMissingError()) {
+                <p class="form-error" role="alert">{{ receiptMissingError() }}</p>
+              }
+            </div>
+
+            @if (itemError()) {
+              <div class="notice danger" role="alert">
+                <mat-icon>error_outline</mat-icon>
+                <span>{{ itemError() }}</span>
+              </div>
+            }
+
+            <div class="add__actions">
+              <button mat-flat-button type="submit" [disabled]="addingItem() || busy()">
+                @if (addingItem()) {
+                  <mat-spinner diameter="18" />
+                } @else {
+                  <span>Add expense item</span>
+                }
+                @if (!addingItem()) {
+                  <mat-icon>add</mat-icon>
+                }
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+
+      <aside class="col">
+        <section class="card">
+          <h3>Approvals</h3>
+          <wf-approval-timeline [steps]="c.approvals" />
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <div class="state">
+      <span class="state__icon"><mat-icon>lock_outline</mat-icon></span>
+      <h3>Claim unavailable</h3>
+      <p class="muted">{{ failure() }}</p>
+      <a mat-stroked-button routerLink="/expenses">Go to expenses</a>
+    </div>
+  }
+</div>

@@ -1,0 +1,163 @@
+<div class="page">
+  <a class="back-link" routerLink="/support">
+    <mat-icon>arrow_back</mat-icon>
+    <span>Back to support</span>
+  </a>
+
+  @if (loading()) {
+    <div class="card skel-card">
+      <span class="skeleton" style="width: 30%; height: 22px"></span>
+      <span class="skeleton" style="width: 65%; height: 28px"></span>
+      <span class="skeleton" style="width: 90%; height: 80px"></span>
+    </div>
+  } @else if (unavailable()) {
+    <div class="state">
+      <span class="state__icon"><mat-icon>lock_outline</mat-icon></span>
+      <h3>Ticket unavailable</h3>
+      <p class="muted">You do not have access to this ticket or it does not exist.</p>
+      <a mat-stroked-button routerLink="/support">Back to support</a>
+    </div>
+  } @else if (failed() || !ticket()) {
+    <div class="state">
+      <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+      <h3>Could not load ticket</h3>
+      <p class="muted">Check your connection and try again.</p>
+      <button mat-stroked-button type="button" (click)="reload$.next()">Try again</button>
+    </div>
+  } @else {
+    @let t = ticket()!;
+
+    @if (actionError()) {
+      <div class="notice danger err-banner" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ actionError() }}</span>
+      </div>
+    }
+
+    <div class="card ticket-head">
+      <div class="ticket-head__top">
+        <span class="ref-num">{{ t.ticketNumber }}</span>
+        <wf-status-badge [status]="t.status" />
+        @if (t.travelRequestId && t.travelRequestNumber) {
+          <a class="pill trip-chip" [routerLink]="['/travel-requests', t.travelRequestId]">
+            <mat-icon>luggage</mat-icon>
+            <span>{{ t.travelRequestNumber }}</span>
+          </a>
+        }
+      </div>
+
+      <h2 class="ticket-head__title">{{ t.subject }}</h2>
+
+      <p class="ticket-head__meta muted small">
+        Raised by <strong>{{ t.raisedByName }}</strong> ·
+        {{ t.createdAt | utc | date: 'd MMM y, HH:mm' }}
+        @if (t.assignedToName) {
+          <span> · Assigned to <strong>{{ t.assignedToName }}</strong></span>
+        }
+      </p>
+
+      <p class="ticket-head__desc">{{ t.description }}</p>
+
+      <div class="ticket-head__actions">
+        @if (isAdmin()) {
+          <mat-form-field appearance="outline" class="ctrl" subscriptSizing="dynamic">
+            <mat-label>Assignee</mat-label>
+            <mat-select
+              [value]="t.assignedToId"
+              [disabled]="mutating() || isClosed()"
+              (selectionChange)="onAssign($event.value)"
+              aria-label="Assign ticket"
+            >
+              @for (a of assignees(); track a.id) {
+                <mat-option [value]="a.id">{{ a.fullName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          @if (transitions().length > 0) {
+            <mat-form-field appearance="outline" class="ctrl" subscriptSizing="dynamic">
+              <mat-label>Change status</mat-label>
+              <mat-select
+                [value]="null"
+                [disabled]="mutating()"
+                (selectionChange)="onStatusChange($event.value)"
+                aria-label="Change ticket status"
+              >
+                @for (st of transitions(); track st) {
+                  <mat-option [value]="st">{{ humanize(st) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+        }
+
+        @if (isRaiser() && !isClosed()) {
+          <button
+            mat-stroked-button
+            type="button"
+            class="close-btn"
+            [disabled]="mutating()"
+            (click)="closeTicket()"
+          >
+            Close ticket
+          </button>
+        }
+      </div>
+    </div>
+
+    <section class="card thread" aria-label="Conversation">
+      <h3 class="thread__heading">Conversation</h3>
+
+      @if (t.comments.length === 0) {
+        <p class="muted small">No comments yet.</p>
+      } @else {
+        <ol class="messages">
+          @for (c of t.comments; track c.id) {
+            <li class="msg" [class.msg--own]="c.authorId === currentUserId()">
+              <div class="msg__bubble">
+                <div class="msg__meta small">
+                  <strong>{{ c.authorName }}</strong>
+                  <span class="muted">{{ c.createdAt | utc | date: 'd MMM y, HH:mm' }}</span>
+                </div>
+                <p class="msg__body">{{ c.body }}</p>
+              </div>
+            </li>
+          }
+        </ol>
+      }
+
+      @if (isClosed()) {
+        <div class="notice" role="status">
+          <mat-icon>lock</mat-icon>
+          <span>This ticket is closed. New comments cannot be added.</span>
+        </div>
+      } @else {
+        <div class="composer">
+          <mat-form-field appearance="outline" class="full">
+            <mat-label>Add a reply</mat-label>
+            <textarea
+              matInput
+              rows="3"
+              maxlength="4000"
+              [formControl]="commentControl"
+              placeholder="Write a message..."
+            ></textarea>
+            <mat-hint align="end">{{ commentControl.value.length }}/4000</mat-hint>
+            @if (commentControl.hasError('required')) {
+              <mat-error>Message cannot be empty.</mat-error>
+            }
+          </mat-form-field>
+          <div class="composer__actions">
+            <button mat-flat-button type="button" [disabled]="posting()" (click)="postComment()">
+              @if (posting()) {
+                <mat-spinner diameter="16" />
+              } @else {
+                <span>Send reply</span>
+              }
+            </button>
+          </div>
+        </div>
+      }
+    </section>
+  }
+</div>

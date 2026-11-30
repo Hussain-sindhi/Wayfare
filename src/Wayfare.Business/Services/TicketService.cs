@@ -106,9 +106,9 @@ namespace Wayfare.Business.Services
             if (ticket.Status == TicketStatus.Closed)
                 throw new BusinessRuleException("A closed ticket cannot be reassigned.");
 
-            var deskMembers = await employees.GetActiveInRoleAsync(Roles.TravelDesk, ct);
+            var deskMembers = await employees.GetActiveInRoleAsync(Roles.Admin, ct);
             if (deskMembers.All(e => e.Id != dto.AssigneeId))
-                throw new BusinessRuleException("The assignee must be an active member of the travel desk.");
+                throw new BusinessRuleException("The assignee must be an active admin. Admins run the support desk.");
 
             ticket.AssignedToId = dto.AssigneeId;
             if (ticket.Status == TicketStatus.Open) ticket.Status = TicketStatus.InProgress;
@@ -140,9 +140,9 @@ namespace Wayfare.Business.Services
         }
 
         public async Task<List<AssigneeDto>> GetAssigneesAsync(CancellationToken ct = default) =>
-            (await employees.GetActiveInRoleAsync(Roles.TravelDesk, ct))
-                .Select(e => new AssigneeDto { Id = e.Id, FullName = e.FullName, Email = e.Email })
-                .ToList();
+    (await employees.GetActiveInRoleAsync(Roles.Admin, ct))
+        .Select(e => new AssigneeDto { Id = e.Id, FullName = e.FullName, Email = e.Email })
+        .ToList();
 
         // ------------------------------------------------------------ helpers
 

@@ -12,7 +12,7 @@ namespace Wayfare.Api.Controllers
     [Authorize]
     public class ReportsController(IReportService service) : ControllerBase
     {
-        private const string ReportRoles = Roles.Finance + "," + Roles.Admin + "," + Roles.DepartmentHead;
+        private const string ReportRoles = Roles.Finance + "," + Roles.Admin;
         private const string FinanceRoles = Roles.Finance + "," + Roles.Admin;
 
         // Finance and Admin see every department; a department head is limited to their own (enforced in the service).

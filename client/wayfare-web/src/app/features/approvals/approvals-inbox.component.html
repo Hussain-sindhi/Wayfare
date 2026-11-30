@@ -1,0 +1,320 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h2>Approvals</h2>
+      <p class="muted">Review pending travel requests and expense claims awaiting your decision.</p>
+    </div>
+
+    <button mat-stroked-button type="button" [disabled]="loading()" (click)="refresh()">
+      <mat-icon>refresh</mat-icon>
+      <span>Refresh</span>
+    </button>
+  </header>
+
+  @if (failed()) {
+    <div class="state">
+      <span class="state__icon"><mat-icon>cloud_off</mat-icon></span>
+      <h3>Could not load pending approvals</h3>
+      <p class="muted">Check your connection and try again.</p>
+      <button mat-stroked-button type="button" (click)="refresh()">Try again</button>
+    </div>
+  } @else if (loading() && trips().length === 0 && claims().length === 0) {
+    <div class="skeletons">
+      @for (n of skeletons; track n) {
+        <div class="card skel-card">
+          <span class="skeleton" style="width: 32%; height: 18px"></span>
+          <span class="skeleton" style="width: 60%; height: 20px"></span>
+          <span class="skeleton" style="width: 82%; height: 14px"></span>
+        </div>
+      }
+    </div>
+  } @else {
+    <mat-tab-group animationDuration="180ms" class="tabs">
+      <!-- ============================ TRIPS TAB ============================ -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <span class="tab-label">
+            Trips
+            <span class="tab-count">{{ trips().length }}</span>
+          </span>
+        </ng-template>
+
+        <div class="tab-body">
+          @if (trips().length === 0) {
+            <div class="state">
+              <span class="state__icon"><mat-icon>task_alt</mat-icon></span>
+              <h3>No trips awaiting approval</h3>
+              <p class="muted">You are caught up on all travel requests assigned to you.</p>
+            </div>
+          } @else {
+            <mat-accordion multi class="accordion">
+              @for (item of trips(); track item.stepId) {
+                <mat-expansion-panel class="inbox-panel" [class.is-overdue]="isOverdue(item.dueAt)">
+                  <mat-expansion-panel-header>
+                    <div class="panel-head">
+                      <div class="panel-head__main">
+                        <div class="panel-head__top">
+                          <span class="ref-num">{{ item.request.requestNumber }}</span>
+                          <wf-status-badge [status]="item.request.status" />
+                          <span class="tag">{{ humanize(item.role) }}</span>
+                          @if (item.actingAsDelegate) {
+                            <span class="tag tag--info">Acting as delegate</span>
+                          }
+                          @if (item.request.hasPolicyViolation) {
+                            <span class="tag tag--warn"><mat-icon>warning_amber</mat-icon> Policy flag</span>
+                          }
+                          @if (isOverdue(item.dueAt)) {
+                            <span class="tag tag--danger"><mat-icon>schedule</mat-icon> Overdue</span>
+                          }
+                        </div>
+
+                        <div class="panel-head__title">
+                          <strong>{{ item.employeeName }}</strong>
+                          <span class="muted">· {{ item.request.fromCity }} → {{ item.request.toCity }}</span>
+                          <span class="muted">({{ item.request.startDate | date: 'd MMM' }} – {{ item.request.endDate | date: 'd MMM y' }})</span>
+                        </div>
+
+                        @if (item.dueAt) {
+                          <span class="small" [class.overdue-text]="isOverdue(item.dueAt)" [class.muted]="!isOverdue(item.dueAt)">
+                            {{ isOverdue(item.dueAt) ? 'Was due' : 'Due' }} {{ item.dueAt | utc | date: 'd MMM y, HH:mm' }}
+                          </span>
+                        }
+                      </div>
+
+                      <div class="panel-head__end">
+                        <span class="amount">{{ item.request.estimatedCost | money: item.request.currency }}</span>
+                        <div class="quick-actions">
+                          <button
+                            mat-stroked-button
+                            type="button"
+                            class="reject-btn"
+                            [disabled]="decidingStepId() === item.stepId"
+                            (click)="decideTrip(item, 'Rejected', $event)"
+                          >
+                            Reject
+                          </button>
+                          <button
+                            mat-flat-button
+                            type="button"
+                            [disabled]="decidingStepId() === item.stepId"
+                            (click)="decideTrip(item, 'Approved', $event)"
+                          >
+                            @if (decidingStepId() === item.stepId) {
+                              <mat-spinner diameter="16" />
+                            } @else {
+                              <span>Approve</span>
+                            }
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </mat-expansion-panel-header>
+
+                  <div class="panel-body">
+                    @if (item.request.hasPolicyViolation) {
+                      <div class="notice warn" role="status">
+                        <mat-icon>warning_amber</mat-icon>
+                        <div>
+                          <strong>Policy violations flagged</strong>
+                          <ul>
+                            @for (v of violationLines(item.request.violationNotes); track v) {
+                              <li>{{ v }}</li>
+                            }
+                          </ul>
+                        </div>
+                      </div>
+                    }
+
+                    <dl class="facts">
+                      <div><dt>Purpose</dt><dd>{{ item.request.purpose }}</dd></div>
+                      <div><dt>Advance requested</dt><dd>{{ item.request.advanceRequested | money: item.request.currency }}</dd></div>
+                      <div><dt>Estimated cost</dt><dd class="strong">{{ item.request.estimatedCost | money: item.request.currency }}</dd></div>
+                    </dl>
+
+                    <div class="panel-grid">
+                      <div>
+                        <h4>Itinerary</h4>
+                        <wf-segment-list [segments]="item.request.segments" [currency]="item.request.currency" />
+                      </div>
+                      <div>
+                        <h4>Approval trail</h4>
+                        <wf-approval-timeline [steps]="item.request.approvals" />
+                      </div>
+                    </div>
+
+                    <div class="panel-foot">
+                      <a mat-stroked-button [routerLink]="['/travel-requests', item.request.id]">
+                        <mat-icon>open_in_new</mat-icon>
+                        <span>Open trip</span>
+                      </a>
+                      <div class="panel-foot__right">
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          class="reject-btn"
+                          [disabled]="decidingStepId() === item.stepId"
+                          (click)="decideTrip(item, 'Rejected', $event)"
+                        >
+                          Reject
+                        </button>
+                        <button
+                          mat-flat-button
+                          type="button"
+                          [disabled]="decidingStepId() === item.stepId"
+                          (click)="decideTrip(item, 'Approved', $event)"
+                        >
+                          Approve
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </mat-expansion-panel>
+              }
+            </mat-accordion>
+          }
+        </div>
+      </mat-tab>
+
+      <!-- ============================ CLAIMS TAB ============================ -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <span class="tab-label">
+            Expense claims
+            <span class="tab-count">{{ claims().length }}</span>
+          </span>
+        </ng-template>
+
+        <div class="tab-body">
+          @if (claims().length === 0) {
+            <div class="state">
+              <span class="state__icon"><mat-icon>receipt_long</mat-icon></span>
+              <h3>No expense claims awaiting approval</h3>
+              <p class="muted">Submitted employee claims needing your review will appear here.</p>
+            </div>
+          } @else {
+            <mat-accordion multi class="accordion">
+              @for (item of claims(); track item.stepId) {
+                <mat-expansion-panel class="inbox-panel" [class.is-overdue]="isOverdue(item.dueAt)">
+                  <mat-expansion-panel-header>
+                    <div class="panel-head">
+                      <div class="panel-head__main">
+                        <div class="panel-head__top">
+                          <span class="ref-num">{{ item.claim.claimNumber }}</span>
+                          <wf-status-badge [status]="item.claim.status" />
+                          <span class="tag">{{ humanize(item.role) }}</span>
+                          @if (item.actingAsDelegate) {
+                            <span class="tag tag--info">Acting as delegate</span>
+                          }
+                          @if (item.claim.hasPolicyViolation) {
+                            <span class="tag tag--warn"><mat-icon>warning_amber</mat-icon> Policy flag</span>
+                          }
+                          @if (isOverdue(item.dueAt)) {
+                            <span class="tag tag--danger"><mat-icon>schedule</mat-icon> Overdue</span>
+                          }
+                        </div>
+
+                        <div class="panel-head__title">
+                          <strong>{{ item.employeeName }}</strong>
+                          <span class="muted">· {{ item.claim.travelRequestNumber ?? ('Trip #' + item.claim.travelRequestId) }}</span>
+                          <span class="muted">· {{ item.claim.items.length }} item{{ item.claim.items.length === 1 ? '' : 's' }}</span>
+                        </div>
+
+                        @if (item.dueAt) {
+                          <span class="small" [class.overdue-text]="isOverdue(item.dueAt)" [class.muted]="!isOverdue(item.dueAt)">
+                            {{ isOverdue(item.dueAt) ? 'Was due' : 'Due' }} {{ item.dueAt | utc | date: 'd MMM y, HH:mm' }}
+                          </span>
+                        }
+                      </div>
+
+                      <div class="panel-head__end">
+                        <div class="claim-amounts">
+                          <span class="amount">{{ item.claim.totalAmount | money: 'INR' }}</span>
+                          <span class="muted small">Net {{ item.claim.netPayable | money: 'INR' }}</span>
+                        </div>
+                        <div class="quick-actions">
+                          <button
+                            mat-stroked-button
+                            type="button"
+                            class="reject-btn"
+                            [disabled]="decidingStepId() === item.stepId"
+                            (click)="decideClaim(item, 'Rejected', $event)"
+                          >
+                            Reject
+                          </button>
+                          <button
+                            mat-flat-button
+                            type="button"
+                            [disabled]="decidingStepId() === item.stepId"
+                            (click)="decideClaim(item, 'Approved', $event)"
+                          >
+                            @if (decidingStepId() === item.stepId) {
+                              <mat-spinner diameter="16" />
+                            } @else {
+                              <span>Approve</span>
+                            }
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </mat-expansion-panel-header>
+
+                  <div class="panel-body">
+                    @if (item.claim.hasPolicyViolation) {
+                      <div class="notice warn" role="status">
+                        <mat-icon>warning_amber</mat-icon>
+                        <span>One or more expense items exceed policy limits. Review the flagged items below.</span>
+                      </div>
+                    }
+
+                    <dl class="facts">
+                      <div><dt>Total expenses</dt><dd>{{ item.claim.totalAmount | money: 'INR' }}</dd></div>
+                      <div><dt>Advance adjusted</dt><dd>{{ item.claim.advanceAdjusted | money: 'INR' }}</dd></div>
+                      <div><dt>Net payable</dt><dd class="strong">{{ item.claim.netPayable | money: 'INR' }}</dd></div>
+                    </dl>
+
+                    <div class="panel-grid">
+                      <div>
+                        <h4>Expense items &amp; receipts</h4>
+                        <wf-claim-items-list [claimId]="item.claim.id" [items]="item.claim.items" />
+                      </div>
+                      <div>
+                        <h4>Approval trail</h4>
+                        <wf-approval-timeline [steps]="item.claim.approvals" />
+                      </div>
+                    </div>
+
+                    <div class="panel-foot">
+                      <a mat-stroked-button [routerLink]="['/expenses', item.claim.id]">
+                        <mat-icon>open_in_new</mat-icon>
+                        <span>Open claim</span>
+                      </a>
+                      <div class="panel-foot__right">
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          class="reject-btn"
+                          [disabled]="decidingStepId() === item.stepId"
+                          (click)="decideClaim(item, 'Rejected', $event)"
+                        >
+                          Reject
+                        </button>
+                        <button
+                          mat-flat-button
+                          type="button"
+                          [disabled]="decidingStepId() === item.stepId"
+                          (click)="decideClaim(item, 'Approved', $event)"
+                        >
+                          Approve
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </mat-expansion-panel>
+              }
+            </mat-accordion>
+          }
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  }
+</div>

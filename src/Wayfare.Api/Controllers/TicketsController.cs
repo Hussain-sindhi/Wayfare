@@ -12,9 +12,9 @@ namespace Wayfare.Api.Controllers
     [Authorize]
     public class TicketsController(ITicketService service) : ControllerBase
     {
-        private const string StaffRoles = Roles.TravelDesk + "," + Roles.Admin;
+        private const string StaffRoles = Roles.Admin;
 
-        private bool IsStaff => User.IsInRole(Roles.TravelDesk) || User.IsInRole(Roles.Admin);
+        private bool IsStaff => User.IsInRole(Roles.Admin);
 
         [HttpPost]
         public async Task<ActionResult<TicketDto>> Create(TicketCreateDto dto, CancellationToken ct)

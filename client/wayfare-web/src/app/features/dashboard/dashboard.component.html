@@ -1,30 +1,36 @@
 <div class="page">
-  <section class="hero">
-    <div>
-      <p class="hero__eyebrow">{{ today }}</p>
+  <section class="hero card">
+    <div class="hero__intro">
       <h2>{{ greeting() }}, {{ firstName() }}</h2>
-      <p class="hero__sub">Here is a quick look at your travel and expenses.</p>
+      <p class="muted hero__sub">{{ today }} · Track travel requests, approvals, and expense claims.</p>
+      <div class="hero__roles">
+        @for (role of roles(); track role) {
+          <span class="pill">{{ role }}</span>
+        }
+      </div>
     </div>
-    <div class="hero__roles">
-      @for (role of roles(); track role) {
-        <span class="pill">{{ role }}</span>
-      }
+
+    <div class="hero__actions">
+      <a mat-flat-button routerLink="/travel-requests/new">
+        <mat-icon>add</mat-icon>
+        <span>New trip</span>
+      </a>
     </div>
   </section>
 
-  <section class="stats">
-    @for (widget of widgets(); track widget.key; let i = $index) {
+  <section class="stats" aria-label="Overview metrics">
+    @for (widget of widgets(); track widget.key) {
       @let state = stateOf(widget.key);
-      <a class="stat" [routerLink]="widget.link" [style.--i]="i">
+      <a class="stat" [routerLink]="widget.link">
         <span class="stat__icon"><mat-icon>{{ widget.icon }}</mat-icon></span>
 
         <span class="stat__body">
           <span class="stat__label">{{ widget.label }}</span>
           <span class="stat__value">
             @if (state.loading) {
-              <span class="skeleton skeleton--value"></span>
+              <span class="skeleton skeleton--value" aria-label="Loading"></span>
             } @else if (state.value === null) {
-              –
+              <span class="stat__empty" title="Could not load metric">–</span>
             } @else {
               <wf-count-up [value]="state.value" />
             }
@@ -32,7 +38,7 @@
           <span class="stat__hint">{{ widget.hint }}</span>
         </span>
 
-        <mat-icon class="stat__arrow">arrow_forward</mat-icon>
+        <mat-icon class="stat__arrow" aria-hidden="true">arrow_forward</mat-icon>
       </a>
     }
   </section>

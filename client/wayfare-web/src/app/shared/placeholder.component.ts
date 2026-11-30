@@ -23,21 +23,20 @@ import { ActivatedRoute } from '@angular/router';
       gap: 10px;
       text-align: center;
       padding: 72px 24px;
-      border: 1px dashed var(--wf-outline);
-      border-radius: var(--wf-radius);
+      border: 1px dashed var(--wf-outline-strong);
+      border-radius: var(--wf-radius-lg);
       background: var(--wf-surface);
     }
     .empty__icon {
-      width: 64px;
-      height: 64px;
+      width: 56px;
+      height: 56px;
       display: grid;
       place-items: center;
-      border-radius: 20px;
+      border-radius: 14px;
       background: var(--wf-primary-container);
       color: var(--wf-on-primary-container);
-      animation: wf-fade-up 0.5s var(--wf-ease) both;
     }
-    h1 { margin: 8px 0 0; font-size: 24px; font-weight: 600; }
+    h1 { margin: 8px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
     p { margin: 0 0 8px; max-width: 420px; }
   `,
 })

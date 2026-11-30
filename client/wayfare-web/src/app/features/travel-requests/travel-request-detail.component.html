@@ -29,7 +29,10 @@
             @if (busy()) {
               <mat-spinner diameter="20" />
             } @else {
-              <mat-icon>send</mat-icon> Submit
+              <span>Submit</span>
+            }
+            @if (!busy()) {
+              <mat-icon>send</mat-icon>
             }
           </button>
         }

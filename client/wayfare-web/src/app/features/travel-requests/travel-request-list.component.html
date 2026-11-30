@@ -54,7 +54,10 @@
               <span class="trip__number">{{ r.requestNumber }}</span>
               <wf-status-badge [status]="r.status" />
               @if (r.hasPolicyViolation) {
-                <mat-icon class="trip__flag" matTooltip="A policy violation was flagged">warning_amber</mat-icon>
+                <span class="trip__flag" matTooltip="A policy violation was flagged">
+                  <mat-icon>warning_amber</mat-icon>
+                  Policy flag
+                </span>
               }
             </div>
 

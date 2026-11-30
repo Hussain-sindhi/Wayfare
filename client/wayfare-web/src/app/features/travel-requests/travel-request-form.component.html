@@ -132,7 +132,10 @@
               @if (busy()) {
                 <mat-spinner diameter="20" />
               } @else {
-                Next: Itinerary <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+                <span>Next: Itinerary</span>
+              }
+              @if (!busy()) {
+                <mat-icon iconPositionEnd>arrow_forward</mat-icon>
               }
             </button>
           </div>
@@ -172,7 +175,7 @@
             </mat-button-toggle-group>
 
             <div class="grid-2">
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" [class.full-span]="isHotel()">
                 <mat-label>{{ isHotel() ? 'City' : 'From' }}</mat-label>
                 <input matInput formControlName="origin" autocomplete="off" />
                 @if (segmentForm.controls.origin.hasError('required')) {
@@ -198,25 +201,35 @@
                   matInput
                   type="datetime-local"
                   formControlName="departureAt"
-                  [attr.min]="tripStart() ? tripStart() + 'T00:00' : null"
-                  [attr.max]="tripEnd() ? tripEnd() + 'T23:59' : null"
+                  [attr.min]="tripStart() ? tripStart() + 'T00:00' : '2000-01-01T00:00'"
+                  [attr.max]="tripEnd() ? tripEnd() + 'T23:59' : '2099-12-31T23:59'"
                 />
                 @if (segmentForm.controls.departureAt.hasError('required')) {
                   <mat-error>Required</mat-error>
+                } @else if (segmentForm.controls.departureAt.hasError('invalidDate')) {
+                  <mat-error>Enter a valid 4-digit year and time</mat-error>
                 }
                 <mat-hint>Within your trip dates</mat-hint>
               </mat-form-field>
 
               <mat-form-field appearance="outline">
                 <mat-label>{{ isHotel() ? 'Check-out' : 'Arrival' }}</mat-label>
-                <input matInput type="datetime-local" formControlName="arrivalAt" />
+                <input
+                  matInput
+                  type="datetime-local"
+                  formControlName="arrivalAt"
+                  [attr.min]="departureValue() || (tripStart() ? tripStart() + 'T00:00' : '2000-01-01T00:00')"
+                  max="2099-12-31T23:59"
+                />
                 @if (segmentForm.controls.arrivalAt.hasError('required')) {
                   <mat-error>Required</mat-error>
+                } @else if (segmentForm.controls.arrivalAt.hasError('invalidDate')) {
+                  <mat-error>Enter a valid 4-digit year and time</mat-error>
                 }
               </mat-form-field>
             </div>
 
-            @if (segmentForm.errors && segmentForm.controls.arrivalAt.touched) {
+            @if (segmentForm.errors && (segmentForm.controls.arrivalAt.touched || segmentForm.controls.departureAt.touched)) {
               <p class="form-error">
                 {{
                   segmentForm.hasError('hotelNights')
@@ -238,7 +251,7 @@
                 </mat-form-field>
               }
 
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" [class.full-span]="mode() !== 'Flight'">
                 <mat-label>Estimated cost{{ isHotel() ? ' (whole stay)' : '' }}</mat-label>
                 <span matTextPrefix>₹&nbsp;</span>
                 <input matInput type="number" min="0" formControlName="estimatedCost" />
@@ -262,7 +275,10 @@
                 @if (busy()) {
                   <mat-spinner diameter="18" />
                 } @else {
-                  <mat-icon>add</mat-icon> Add segment
+                  <span>Add segment</span>
+                }
+                @if (!busy()) {
+                  <mat-icon>add</mat-icon>
                 }
               </button>
             </div>
@@ -325,7 +341,10 @@
                   @if (busy()) {
                     <mat-spinner diameter="20" />
                   } @else {
-                    <mat-icon>send</mat-icon> Submit for approval
+                    <span>Submit for approval</span>
+                  }
+                  @if (!busy()) {
+                    <mat-icon>send</mat-icon>
                   }
                 </button>
               </span>

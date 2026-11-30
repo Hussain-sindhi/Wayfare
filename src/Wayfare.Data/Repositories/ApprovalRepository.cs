@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +14,7 @@ namespace Wayfare.Data.Repositories
             .FirstOrDefaultAsync(s => s.Id == stepId, ct);
 
         public Task<List<ApprovalStep>> GetPendingForAsync(int employeeId, CancellationToken ct = default) =>
-            db.ApprovalSteps.AsNoTracking()
+            db.ApprovalSteps.AsNoTrackingWithIdentityResolution()
                 .Where(s => s.Decision == ApprovalDecision.Pending
                             && (s.ApproverId == employeeId || s.DelegatedToId == employeeId)
                             && s.TravelRequest!.Status == RequestStatus.InApproval

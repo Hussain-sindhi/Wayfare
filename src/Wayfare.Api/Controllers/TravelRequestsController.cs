@@ -12,9 +12,8 @@ namespace Wayfare.Api.Controllers;
 [Authorize]
 public class TravelRequestsController(ITravelRequestService service, IApprovalService approvals) : ControllerBase
 {
-    // These roles may open any non-draft request. Managers, department heads and approvers are checked in the service.
-    private bool CanViewAll =>
-        User.IsInRole(Roles.TravelDesk) || User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Finance);
+    // Admin and Finance may open any non-draft request. Managers and approvers are checked in the service.
+    private bool CanViewAll => User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Finance);
 
     [HttpPost]
     public async Task<ActionResult<TravelRequestDto>> Create(TravelRequestSaveDto dto, CancellationToken ct)

@@ -20,8 +20,8 @@ namespace Wayfare.Business.Services
         IValidator<UserResetPasswordDto> resetValidator,
         TimeProvider time) : IUserAdminService
     {
-        // Losing the last active holder of these roles would break the system (no admin, or tier-3 approval impossible).
-        private static readonly string[] ProtectedRoles = { Roles.Admin, Roles.Executive };
+        // Losing the last active Admin would lock everyone out of administration, final approvals and the support desk.
+        private static readonly string[] ProtectedRoles = { Roles.Admin };
 
         // ------------------------------------------------------------ read
 

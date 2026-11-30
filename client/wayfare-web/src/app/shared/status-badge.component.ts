@@ -13,7 +13,7 @@ const TONES: Record<string, string> = {
   Pending: 'warn',
   Skipped: 'muted',
   FinanceReview: 'info',
-  Paid: 'good',
+  Paid: 'paid',
   Open: 'info',
   InProgress: 'warn',
   Resolved: 'good',
@@ -29,20 +29,23 @@ const TONES: Record<string, string> = {
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 4px 12px 4px 10px;
+      gap: 6px;
+      padding: 3px 10px 3px 8px;
+      border: 1px solid transparent;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
+      line-height: 1.3;
       white-space: nowrap;
     }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .tone-good { color: #1e6b3a; background: #e3f4ea; }
-    .tone-warn { color: #8a5a00; background: #fff3d6; }
-    .tone-bad { color: #b3261e; background: #fde7e5; }
-    .tone-info { color: #0b57a4; background: #e1effe; }
-    .tone-neutral { color: #475467; background: #eef0f4; }
-    .tone-muted { color: #667085; background: #f2f4f7; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .tone-good { color: #15803d; background: #dcfce7; border-color: #bbf7d0; }
+    .tone-paid { color: #14532d; background: #bbf7d0; border-color: #86efac; }
+    .tone-warn { color: #a16207; background: #fef3c7; border-color: #fde68a; }
+    .tone-bad { color: #b91c1c; background: #fee2e2; border-color: #fecaca; }
+    .tone-info { color: #1d4ed8; background: #dbeafe; border-color: #bfdbfe; }
+    .tone-neutral { color: #334155; background: #f1f5f9; border-color: #e2e8f0; }
+    .tone-muted { color: #64748b; background: #f8fafc; border-color: #e2e8f0; }
   `,
 })
 export class StatusBadgeComponent {
