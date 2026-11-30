@@ -1,0 +1,138 @@
+// Include theming for Angular Material with `mat.theme()`.
+// This Sass mixin will define CSS variables that are used for styling Angular Material
+// components according to the Material 3 design spec.
+// Learn more about theming and how to use it for your application's
+// custom components at https://material.angular.dev/guide/theming
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+body {
+  // Default the application to a light color theme. This can be changed to
+  // `dark` to enable the dark color theme, or to `light dark` to defer to the
+  // user's system settings.
+  color-scheme: light;
+
+  // Set a default background, font and text colors for the application using
+  // Angular Material's system-level CSS variables. Learn more about these
+  // variables at https://material.angular.dev/guide/system-variables
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+
+  // Reset the user agent margin.
+  margin: 0;
+  height: 100%;
+}
+/* You can add global styles to this file, and also import other style files */
+
+
+/* ===================== Wayfare design tokens (built on Material system tokens) ===================== */
+:root {
+  --wf-primary: var(--mat-sys-primary, #2563eb);
+  --wf-primary-container: var(--mat-sys-primary-container, #dbe6ff);
+  --wf-on-primary-container: var(--mat-sys-on-primary-container, #0b2a6b);
+  --wf-surface: var(--mat-sys-surface, #ffffff);
+  --wf-surface-alt: var(--mat-sys-surface-container-low, #f5f7fb);
+  --wf-outline: var(--mat-sys-outline-variant, #d9dee8);
+  --wf-text: var(--mat-sys-on-surface, #1b1f29);
+  --wf-muted: var(--mat-sys-on-surface-variant, #5b6474);
+  --wf-danger: #b3261e;
+  --wf-radius: 16px;
+  --wf-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 28px rgba(16, 24, 40, 0.07);
+  --wf-ease: cubic-bezier(0.22, 0.8, 0.26, 1);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--wf-surface-alt);
+  color: var(--wf-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- animations ---------- */
+@keyframes wf-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes wf-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes wf-shimmer {
+  0% { background-position: -200px 0; }
+  100% { background-position: calc(200px + 100%) 0; }
+}
+
+/* Every routed page fades in. (Global on purpose: routed components are not stamped by the shell's styles.) */
+.wf-content > :not(router-outlet) {
+  animation: wf-page-in 0.32s var(--wf-ease) both;
+}
+
+/* ---------- layout helpers ---------- */
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+}
+.muted { color: var(--wf-muted); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--wf-primary-container);
+  color: var(--wf-on-primary-container);
+}
+
+.skeleton {
+  display: inline-block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(120, 130, 150, 0.14) 25%, rgba(120, 130, 150, 0.26) 37%, rgba(120, 130, 150, 0.14) 63%);
+  background-size: 400px 100%;
+  animation: wf-shimmer 1.3s ease-in-out infinite;
+}
+
+/* ---------- snackbars (see NotifyService) ---------- */
+.mat-mdc-snack-bar-container.wf-snack-error {
+  --mat-snack-bar-container-color: #b3261e;
+  --mat-snack-bar-supporting-text-color: #fff;
+  --mat-snack-bar-button-color: #fff;
+}
+.mat-mdc-snack-bar-container.wf-snack-success {
+  --mat-snack-bar-container-color: #1e6b3a;
+  --mat-snack-bar-supporting-text-color: #fff;
+  --mat-snack-bar-button-color: #fff;
+}
+
+/* ---------- respect "reduce motion" ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
