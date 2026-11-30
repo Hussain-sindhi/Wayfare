@@ -3,7 +3,6 @@
 [![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-10.0-5C2D91?logo=.net&logoColor=white)](https://dotnet.microsoft.com/)
 [![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)](https://angular.io/)
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-Express-CC2927?logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 > From **request to reimbursement** — a policy-driven travel & expense platform for enterprise teams.
 
@@ -253,12 +252,6 @@ Employee files Expense Claim  (multi-currency + receipts)
         ▼
 Manager → Dept. Head → Finance Review → Approved → Paid
 ```
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
 ---
 
